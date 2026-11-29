@@ -132,6 +132,26 @@
     .modes button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
     .modes .cem { width: 1.2rem; height: 1.2rem; }
 
+    /* Countdowns, dinner, stars, day forecast, seasonal trim */
+    .banner .cem { width: 1.15rem; height: 1.15rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
+    .banner.cd b { color: var(--accent); margin-left: 0.2rem; }
+    .day h3 .dx { margin-left: auto; display: flex; gap: 0.9rem; font-style: normal; font-weight: 700; font-size: 0.95rem; color: var(--ink); white-space: nowrap; min-width: 0; }
+    .day h3 .dx i { font-style: normal; font-variant-numeric: tabular-nums; }
+    .day h3 .dx small { color: var(--muted); font-size: 0.9rem; }
+    .row.mealrow .title { color: var(--muted); font-weight: 700; }
+    .row.mealrow .cem { width: 1.1rem; height: 1.1rem; vertical-align: -0.2rem; }
+    .stars { margin-left: 0.5rem; font-size: 0.9rem; font-weight: 800; color: var(--ink); }
+    .stars .cem { width: 1rem; height: 1rem; margin-right: 0.2rem; vertical-align: -0.12rem; }
+    .season { flex: 1; display: flex; justify-content: space-around; overflow: hidden; height: 1.3rem; opacity: 0.6; min-width: 0; }
+    .season .cem { width: 1.15rem; height: 1.15rem; flex: none; }
+    #photos { position: fixed; inset: 0; background: #000; z-index: 10; cursor: pointer; }
+    #photos img { width: 100%; height: 100%; object-fit: contain; animation: fadein 1.2s ease; }
+    #photos .pinfo { position: absolute; left: 1.8rem; bottom: 1.4rem; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+    #photos .clock small { color: rgba(255,255,255,.8); }
+    #photos .pnext { font-size: 1.4rem; font-weight: 800; margin-top: 0.4rem; }
+    @keyframes fadein { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #photos img { animation: none; } }
+
     /* Narrow / portrait screens: stack the two columns */
     @media (max-aspect-ratio: 1/1) {
       :root { font-size: clamp(12px, 2.6vw, 28px); }
@@ -142,6 +162,7 @@
 </head>
 <body>
   <div id="app"><div class="center muted">Loading…</div></div>
-  <script type="module" src="tv.js?v=24"></script>
+  <div id="photos" hidden></div>
+  <script type="module" src="tv.js?v=25"></script>
 </body>
 </html>

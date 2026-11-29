@@ -3,12 +3,12 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=45';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem } from '../lib/chores.js?v=45';
-import { decryptJSON } from '../lib/crypto.js?v=45';
-import { expandAll, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=45';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=45';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=45';
+import { initCloud } from '../lib/cloud.js?v=46';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=46';
+import { decryptJSON } from '../lib/crypto.js?v=46';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=46';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=46';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=46';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
@@ -24,7 +24,7 @@ const store = {
 };
 const app = $('#app');
 
-const S = { space: null, user: null, editor: false, display: false, pairCode: '', cal: null, events: [], feeds: [], rides: {}, items: [], updated: 0, online: navigator.onLine };
+const S = { photos: [], space: null, user: null, editor: false, display: false, pairCode: '', cal: null, events: [], feeds: [], rides: {}, items: [], updated: 0, online: navigator.onLine };
 let cloud, unsubs = [];
 
 /* ---------- formatting ---------- */
@@ -109,6 +109,7 @@ async function start() {
   unsubs.push(cloud.watchEvents(S.space, !(S.editor || S.display), (docs) => { S.events = docs; S.updated = Date.now(); paint(); }, () => paint()));
   unsubs.push(cloud.watchRides(S.space, (r) => { S.rides = r || {}; paint(); }));
   unsubs.push(cloud.watchItems(S.space, (items) => { S.items = items || []; paint(); }));
+  if (S.editor || S.display) unsubs.push(cloud.watchPhotos(S.space, (ps) => { S.photos = ps.filter((p) => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.data || '')); }));
   await loadFeeds();
   paint();
 }
@@ -138,13 +139,15 @@ function listsCol() {
   // One row per kid: name, then a button per chore with its emoji and name.
   const kidCard = (w) => { const mine = allChores.filter((i) => (i.who || '') === w).sort((a, b) => (a.at || 0) - (b.at || 0));
     const left = mine.filter((i) => !itemDone(i)).length;
-    return `<div class="kidchores ${left ? '' : 'alldone'}"><div class="kn">${w && kidOrder.includes(w) && (S.cal.kids || KIDS).includes(w) ? `<i class="kdot" style="background:${esc(kidColor(w, S.cal.kids || KIDS))}"></i>` : ''}${esc(w || 'Anyone')}${left ? '' : `<small>${mode === 'am' ? 'ready ✓' : 'done ✓'}</small>`}</div><div class="chips">${mine.map(chip).join('')}</div></div>`; };
+    return `<div class="kidchores ${left ? '' : 'alldone'}"><div class="kn">${w && kidOrder.includes(w) && (S.cal.kids || KIDS).includes(w) ? `<i class="kdot" style="background:${esc(kidColor(w, S.cal.kids || KIDS))}"></i>` : ''}${esc(w || 'Anyone')}${left ? '' : `<small>${mode === 'am' ? 'ready ✓' : 'done ✓'}</small>`}${w ? stars(w) : ''}</div><div class="chips">${mine.map(chip).join('')}</div></div>`; };
   return `<div class="col lists">
     ${hasAM && hasChores ? `<div class="modes"><button data-mode="am" class="${mode === 'am' ? 'on' : ''}">${emo('2600')}Morning</button><button data-mode="todo" class="${mode === 'todo' ? 'on' : ''}">${emo('1f9f9')}Chores</button></div>` : ''}
     ${allChores.length ? `<h2>${mode === 'am' ? 'Morning routine' : 'Today’s chores'}</h2><div class="list">${whos.map(kidCard).join('')}</div>` : ''}
     ${shop.length ? `<h2>Groceries</h2><div class="list">${shop.map((i) => row(i)).join('')}</div>` : ''}
   </div>`;
 }
+// Stars this week: one per thing checked off, reset on Sunday.
+function stars(w) { const n = starsThisWeek(S.items, w); return n ? `<span class="stars">${emo('2b50')}${n}</span>` : ''; }
 async function tick(id) {
   const i = S.items.find((x) => x.id === id);
   if (!i) return;
@@ -207,7 +210,7 @@ const WX_CODES = [[[0], '☀️', 'Sunny'], [[1], '🌤️', 'Mostly sunny'], [[
   [[71, 73, 77, 85], '🌨️', 'Snow'], [[75, 86], '❄️', 'Heavy snow'], [[95, 96, 99], '⛈️', 'Storms']];
 async function loadWeather() {
   try {
-    const q = `latitude=${WX_AT.lat}&longitude=${WX_AT.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FIndiana%2FIndianapolis&forecast_days=3`;
+    const q = `latitude=${WX_AT.lat}&longitude=${WX_AT.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=America%2FIndiana%2FIndianapolis&forecast_days=8`;
     const d = (await (await fetch('https://api.open-meteo.com/v1/forecast?' + q)).json()).daily;
     S.wx = d.time.map((day, i) => ({ day, code: d.weather_code[i], hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i], rise: (d.sunrise[i] || '').slice(11, 16), set: (d.sunset[i] || '').slice(11, 16) }));
   } catch { /* keep the last forecast; try again later */ }
@@ -225,8 +228,35 @@ function weatherBox(today) {
   return html ? `<div class="wx">${html}</div>` : '';
 }
 
+/* Each day's forecast and dinner, for the day headings */
+function dayWx(d) {
+  const w = (S.wx || []).find((x) => x.day === d);
+  if (!w) return '';
+  const [, icon] = WX_CODES.find(([cs]) => cs.includes(w.code)) || [0, '🌡️'];
+  return `${icon} ${w.hi}°<small> / ${w.lo}°</small>`;
+}
+const dinner = (d) => S.items.find((i) => i.list === 'meal' && i.date === d)?.text || '';
+const dayExtras = (d) => { const wx = dayWx(d); return wx ? `<em class="dx"><i>${wx}</i></em>` : ''; };
+const mealRow = (d) => { const m = dinner(d); return m ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f37d')}</span><span class="title">Dinner: ${esc(m)}</span></div>` : ''; };
+
+/* Countdowns ("Tom's Birthday · 145 days") for events marked "Count down" in the app */
+function countdownChips(today) {
+  const all = expandAll(S.events, S.feeds);
+  return countdowns(all, today).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
+}
+
+/* A little seasonal trim along the bottom */
+function seasonTrim(d) {
+  const m = +d.slice(5, 7), day = +d.slice(8);
+  const set = m === 12 ? (day <= 26 ? ['1f384', '2744'] : ['2744']) : m <= 2 ? (m === 2 && day <= 14 ? ['1f496', '2744'] : ['2744'])
+    : m <= 5 ? ['1f337', '1f338'] : m === 7 && day <= 4 ? ['1f1fa-1f1f8', '2600'] : m <= 8 ? ['2600', '1f33b']
+    : m === 10 ? ['1f342', '1f383', '1f341'] : m === 11 ? ['1f342', '1f983', '1f341'] : ['1f342', '1f341'];
+  return `<span class="season" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => emo(set[i % set.length])).join('')}</span>`;
+}
+
 function nextUp(idx, now) {
   const today = now.slice(0, 10);
+  S.nextText = '';
   for (let i = 0; i <= UPCOMING_DAYS; i++) {
     const d = addDays(today, i);
     const e = (idx[d] || []).find((x) => !x.allDay && x.start > now && !isMaybe(x));
@@ -238,6 +268,7 @@ function nextUp(idx, now) {
       when += ` · ${timeText(e.start)}`;
     } else when = `${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} · ${timeText(e.start)}`;
     const leave = i <= 1 ? leaveFor(e) : '';
+    S.nextText = `${e.title} · ${when}`;
     return `<div class="nextup"><div class="lbl">Next up</div><div class="what">${esc(e.title)}</div><div class="when">${esc(when)}</div>${leave ? `<div class="leave">🚗 ${esc(leave)}</div>` : ''}</div>`;
   }
   return '';
@@ -259,12 +290,12 @@ function paint() {
   for (let i = 1; i <= UPCOMING_DAYS; i++) {
     const d = addDays(today, i);
     const evs = idx[d] || [];
-    upcoming.push(`<section class="day"><h3>${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} <span>${md(d)}</span></h3>
+    upcoming.push(`<section class="day"><h3>${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} <span>${md(d)}</span>${dayExtras(d)}</h3>
       ${evs.length ? evs.map((e) => {
         const c = calOf(e.cal);
         const place = shortPlace(e.location), wx = wxFor(e, true);
         return `<div class="row" style="--c:${esc(c.color)}"><span class="t">${e.allDay ? 'All day' : shortTime(e.start)}</span><span class="title">${kb(e)}${isMaybe(e) && !/^\s*maybe\b/i.test(e.title) ? 'Maybe: ' : ''}${esc(e.title)}${place ? ` <small>· ${esc(place)}</small>` : ''}</span>${wx ? `<span class="rwx">${esc(wx)}</span>` : ''}</div>`;
-      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}
+      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}${mealRow(d)}
     </section>`);
   }
 
@@ -280,6 +311,8 @@ function paint() {
       <div class="col">
         <h2><b>Today</b></h2>
         <div class="list" id="today">
+          ${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}
+          ${countdownChips(today)}
           ${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
         </div>
@@ -292,7 +325,7 @@ function paint() {
     </div>
     <footer>
       <span>${S.online ? `Updated ${shortTime(utcToWall(new Date(S.updated || Date.now())))}` : '<span class="off">Offline — showing the last update</span>'}</span>
-      <span class="sp"></span>
+      ${seasonTrim(today)}
       ${S.editor ? `<span>Showing everything for ${esc((S.user?.name || '').split(' ')[0] || S.user?.email)}</span>` : S.display ? '<span>Showing everything</span>' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
     </footer>
     ${S.pairCode ? `<div class="pair"><div class="card">
@@ -332,6 +365,22 @@ async function startPairing() {
     alert('Couldn’t start pairing: ' + (e.code || e.message) + '\n\nSam: in Firebase → Authentication → Sign-in method, turn on “Anonymous”, and publish the latest firestore.rules.');
   }
 }
+
+/* ---------- family photos when nobody's using the screen ---------- */
+// After 5 minutes without a tap: one minute of photos out of every five (not at night), with the clock and what's next.
+// Photos are added in the app under Settings → Kitchen display. Tap to go back.
+let lastTouch = Date.now(), photoAt = 0;
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+function slideshow() {
+  const el = $('#photos');
+  const on = S.photos.length && Date.now() - lastTouch > 5 * 60e3 && !isNight(utcToWall(new Date())) && Math.floor(Date.now() / 60e3) % 5 === 0;
+  if (!on) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
+  const p = S.photos[photoAt++ % S.photos.length], t = fmtTime(utcToWall(new Date()));
+  el.innerHTML = `<img src="${p.data}" alt=""><div class="pinfo"><div class="clock">${t.hm}<small>${t.ap}</small></div>${S.nextText ? `<div class="pnext">Next: ${esc(S.nextText)}</div>` : ''}</div>`;
+  el.hidden = false;
+}
+$('#photos').onclick = (ev) => { ev.stopPropagation(); lastTouch = Date.now(); slideshow(); };
+setInterval(slideshow, 12e3);
 
 /** Trim what doesn't fit instead of scrolling — nobody scrolls a kitchen screen. */
 function fit() {
