@@ -1,13 +1,13 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=45';
-import { parseICS, hashId } from './lib/ics.js?v=45';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=45';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=45';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=45';
-import { initCloud } from './lib/cloud.js?v=45';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem } from './lib/chores.js?v=45';
-import { REPEATS, occurrences, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=45';
-import { ICON } from './lib/icons.js?v=45';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=45';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=46';
+import { parseICS, hashId } from './lib/ics.js?v=46';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=46';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=46';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=46';
+import { initCloud } from './lib/cloud.js?v=46';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=46';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=46';
+import { ICON } from './lib/icons.js?v=46';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=46';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
@@ -645,7 +645,9 @@ function renderList() {
     return;
   }
   let lastWeek = '';
-  view.innerHTML = (nu ? nextCard(nu) : '') + days.map((d) => {
+  const cds = countdowns(allEvents(), from);
+  const cdHtml = cds.length ? `<div class="cds">${cds.map((c) => `<span class="cd">🎉 ${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('')}</div>` : '';
+  view.innerHTML = cdHtml + (nu ? nextCard(nu) : '') + days.map((d) => {
     const label = dayLabel(d);
     const week = d <= addDays(from, 6) ? 'This week' : d <= addDays(from, 13) ? 'Next week' : MONTHS[+d.slice(5, 7) - 1];
     const wk = week !== lastWeek && week !== 'This week' ? `<div class="weekhead">${week}</div>` : '';
@@ -1041,11 +1043,12 @@ function openEdit(e, day) {
       <label class="f">Where</label><input class="in" name="location" value="${esc(e.location)}" placeholder="Place or address">
       <label class="f">Notes</label><textarea class="in" name="notes" style="min-height:70px">${esc(e.notes)}</textarea>
       <label class="check"><input type="checkbox" name="priv" ${e.private ? 'checked' : ''}> 🔒 Only us <span class="muted">(hide from extended family)</span></label>
-      <details class="moreopts" ${e.kind || e.repeat || e.maybe || (e.attachments || []).length ? 'open' : ''}><summary>More options <span class="muted">— type, repeats, maybe, attachments</span></summary>
+      <details class="moreopts" ${e.kind || e.repeat || e.maybe || e.countdown || (e.attachments || []).length ? 'open' : ''}><summary>More options <span class="muted">— type, repeats, countdown, maybe, attachments</span></summary>
         <label class="f">Type</label><select class="in" name="kind"><option value="">${esc(KINDS[kindOf({ title: e.title })])} (guess)</option>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${e.kind === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <div class="two"><div><label class="f">Repeats</label><select class="in" name="rep"><option value="">Doesn’t repeat</option>${Object.entries(REPEATS).map(([k, v]) => `<option value="${k}" ${e.repeat?.every === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
           <div class="untilw ${e.repeat ? '' : 'hidden'}"><label class="f">Until <span class="muted">(optional)</span></label><input class="in" type="date" name="until" value="${e.repeat?.until || ''}"></div></div>
         ${e.repeat ? '<p class="help">Changes apply to every repeat.</p>' : ''}
+        <label class="check"><input type="checkbox" name="countdown" ${e.countdown ? 'checked' : ''}> 🎉 Count down to it <span class="muted">(“145 days” at the top of the calendar and on the kitchen display)</span></label>
         <label class="check"><input type="checkbox" name="maybe" ${e.maybe ? 'checked' : ''}> Maybe — depends on results (e.g. “if they win”)</label>
         <label class="f">Attachments <span class="muted">(schedule, bracket, flyer)</span></label>
         <div id="atts">${(e.attachments || []).map((a, i) => `<div class="att"><span>📎 ${esc(a.name)}</span><button type="button" class="btn icon ghost" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
@@ -1123,6 +1126,7 @@ function openEdit(e, day) {
     if (f.kind.value) out.kind = f.kind.value; else delete out.kind;
     if (f.priv.checked) out.private = true; else delete out.private;
     if (f.maybe.checked) out.maybe = true; else delete out.maybe;
+    if (f.countdown.checked) out.countdown = true; else delete out.countdown;
     if (f.rep.value) out.repeat = { every: f.rep.value, ...(f.until.value ? { until: f.until.value } : {}), skip: (e.repeat?.skip || []).filter((d) => d >= date) };
     else delete out.repeat;
     delete out.seriesId; delete out.occ;
@@ -1877,7 +1881,7 @@ function openLists(tab = store.get('listTab') || 'shop') {
   S.listTab = tab; S.listsOpen = true; S.choreDay = dow(todayWall()); S.todayMode = autoMode(utcToWall(new Date()), S.items);
   const sh = openModal(`
     <div class="head"><div><h2>Lists</h2><p class="help">Shared with Emily and the kitchen display.</p></div><button class="btn icon ghost" data-close aria-label="Close">✕</button></div>
-    <div class="seg listseg"><button data-lt="shop">🛒 Groceries</button><button data-lt="board">🗓️ Chore chart</button><button data-lt="todo">✅ Today</button></div>
+    <div class="seg listseg"><button data-lt="shop">🛒 Groceries</button><button data-lt="board">🗓️ Chart</button><button data-lt="todo">✅ Today</button><button data-lt="meal">🍽️ Meals</button></div>
     <div class="seg modeseg hidden"><button data-mode="am">☀️ Morning</button><button data-mode="todo">🧹 Chores</button></div>
     <div id="dayStrip" class="daystrip" role="tablist"></div>
     <form id="addItem" class="additem">
@@ -1918,7 +1922,7 @@ function openLists(tab = store.get('listTab') || 'shop') {
     $('#dayStrip').classList.toggle('hidden', t !== 'todo');
     $('.modeseg', sh).classList.toggle('hidden', t !== 'todo');
     $$('[data-mode]', sh).forEach((b) => b.classList.toggle('on', b.dataset.mode === S.todayMode));
-    f.classList.toggle('hidden', t === 'board');
+    f.classList.toggle('hidden', t === 'board' || t === 'meal');
     f.text.placeholder = t === 'shop' ? 'Add an item (milk, eggs…)' : S.todayMode === 'am' ? 'Add a morning step (get dressed…)' : 'Add a chore…';
     // A new morning step goes to every kid on school mornings; a new chore to whoever was picked last.
     if (t === 'todo') { who = S.todayMode === 'am' ? '' : store.get('choreWho') || ''; f.repeat.value = S.todayMode === 'am' ? 'weekdays' : 'wd'; $('.daypick', sh).classList.add('hidden'); }
@@ -1964,6 +1968,7 @@ function drawLists() {
   if (!box) return;
   if (S.itemsErr) { box.innerHTML = '<p class="help bad">Lists aren’t switched on yet — Sam needs to publish the new database rules (see the README).</p>'; return; }
   if (S.listTab === 'board') return drawBoard(box);
+  if (S.listTab === 'meal') return drawMeals(box);
   const tab = S.listTab, t = tab === 'todo' ? S.todayMode || 'todo' : tab, daily = tab === 'todo', am = t === 'am';
   const today = dow(todayWall()), wd = daily ? S.choreDay ?? today : today, isToday = wd === today;
   // Chores: only the ones on for the day picked in the strip. Ticking off only counts for today.
@@ -1977,7 +1982,7 @@ function drawLists() {
   const strip = daily && !isToday && items.length ? `<p class="planhint">${DAY_LONG[wd]}’s ${am ? 'morning routine' : 'chores'} — check them off on the day.</p>` : '';
   const groups = daily
     ? [...new Set(open.map((i) => i.who || ''))].sort((a, b) => (a === '') - (b === '') || WHO().indexOf(a) - WHO().indexOf(b))
-      .map((w) => `<h4>${esc(w || 'Anyone')}</h4>${open.filter((i) => (i.who || '') === w).map(row).join('')}`).join('')
+      .map((w) => `<h4>${esc(w || 'Anyone')}${w && starsThisWeek(S.items, w) ? ` <span class="stars">⭐ ${starsThisWeek(S.items, w)} this week</span>` : ''}</h4>${open.filter((i) => (i.who || '') === w).map(row).join('')}`).join('')
     : open.map(row).join('');
   const clearable = done.filter((i) => !i.repeat);
   const none = am && !S.items.some((i) => i.list === 'am');
@@ -2019,6 +2024,28 @@ function drawLists() {
     S.items = S.items.filter((x) => !ids.has(x.id)); drawLists();
     try { for (const id of ids) await cloud.delItem(S.space, id); } catch (err) { listErr(err); }
   };
+}
+
+/* ---------- dinners for the week (one 'meal' item per date; shown on the kitchen display) ---------- */
+function drawMeals(box) {
+  const t = todayWall();
+  const meal = (d) => S.items.find((i) => i.list === 'meal' && i.date === d);
+  // Last week's dinners aren't needed any more.
+  for (const old of S.items.filter((i) => i.list === 'meal' && i.date < addDays(t, -7))) cloud.delItem(S.space, old.id).catch(() => {});
+  box.innerHTML = '<p class="help">Plan dinners for the week. They show on the kitchen display.</p>' + [0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const d = addDays(t, n);
+    return `<label class="mealrow"><span>${n === 0 ? 'Tonight' : n === 1 ? 'Tomorrow' : DAY_LONG[dow(d)]}</span><input class="in" data-meal="${d}" value="${esc(meal(d)?.text || '')}" maxlength="120" placeholder="What’s for dinner?" enterkeyhint="next" autocomplete="off"></label>`;
+  }).join('');
+  $$('[data-meal]', box).forEach((inp) => (inp.onchange = async () => {
+    const d = inp.dataset.meal, text = inp.value.trim(), old = meal(d);
+    try {
+      if (!text) { if (old) { S.items = S.items.filter((x) => x.id !== old.id); await cloud.delItem(S.space, old.id); } return; }
+      const item = { id: old?.id || 'meal-' + d, list: 'meal', text, date: d, by: myName(), at: Date.now() };
+      S.items = [...S.items.filter((x) => x.id !== item.id), item];
+      await cloud.putItem(S.space, item);
+      toast('Saved');
+    } catch (err) { listErr(err); }
+  }));
 }
 
 /* ---------- chore chart: kids down the side, days across, chores dropped into the boxes ---------- */
@@ -2300,6 +2327,34 @@ async function drawDisplays() {
   box.querySelectorAll('[data-rmdisp]').forEach((b) => (b.onclick = async () => { await cloud.removeDisplay(S.space, b.dataset.rmdisp).catch(() => {}); drawDisplays(); }));
 }
 
+/* ---------- kitchen display photos ---------- */
+function drawPhotos() {
+  const box = $('#photoGrid');
+  if (!box) return;
+  box.innerHTML = (S.photos || []).map((p) => `<div class="ph"><img src="${esc(p.data)}" alt=""><button class="btn icon" data-rmph="${esc(p.id)}" aria-label="Remove photo">✕</button></div>`).join('');
+  $$('[data-rmph]', box).forEach((b) => (b.onclick = async () => {
+    const p = S.photos.find((x) => x.id === b.dataset.rmph);
+    try { await cloud.delPhoto(S.space, p.id); toast('Photo removed', 6000, { label: 'Undo', fn: () => cloud.putPhoto(S.space, p).catch(() => {}) }); }
+    catch (e) { toast(e.message, 5000); }
+  }));
+}
+/** A photo shrunk to a JPEG small enough for one database record (under ~800 KB). */
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error(`Couldn’t read ${file.name}`)); i.src = url; });
+    for (const [max, q] of [[1280, 0.75], [1024, 0.65], [800, 0.6]]) {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', q);
+      if (data.length < 800000) return data;
+    }
+    throw new Error(`${file.name} is too big`);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 function openSettings() {
   const ed = isEditor();
   const sh = openModal(`
@@ -2325,6 +2380,10 @@ function openSettings() {
     <div id="displays"></div>
     <label class="f">Home address <span class="muted">(for “Leave by” times on the display)</span></label>
     <div class="two"><input class="in" id="homeAddr" value="${esc(S.cal.home || '')}" placeholder="Street, Fort Wayne, IN" autocomplete="street-address"><button class="btn" id="saveHome">Save</button></div>
+    <label class="f">Photos</label>
+    <p class="help">When nobody has tapped the display for 5 minutes, it shows these for one minute out of every five (not at night), with the clock and what’s next. Only editors and paired displays (the 🔒 code above) can see them.</p>
+    <div id="photoGrid" class="photogrid"></div>
+    <div class="actions"><label class="btn"><input type="file" id="photoAdd" accept="image/*" multiple hidden>📷 Add photos</label></div>
 
     <h4>Weekly email</h4>
     <div id="digestBox"><p class="help">Loading…</p></div>
@@ -2365,6 +2424,18 @@ function openSettings() {
   };
   if (!ed) return;
 
+  S.photoSub ||= cloud.watchPhotos(S.space, (ps) => { S.photos = ps; drawPhotos(); });
+  drawPhotos();
+  $('#photoAdd').onchange = async (ev) => {
+    const files = [...ev.target.files];
+    ev.target.value = '';
+    for (const [n, file] of files.entries()) {
+      toast(`Adding photo ${n + 1} of ${files.length}…`, 60000);
+      try { await cloud.putPhoto(S.space, { id: newId(), data: await shrinkPhoto(file), at: Date.now(), by: myName() }); }
+      catch (e) { return toast(/permission/i.test(e.code + e.message) ? 'Photos need the new database rules — see the README.' : e.message, 6000); }
+    }
+    toast(files.length > 1 ? `${files.length} photos added` : 'Photo added');
+  };
   $('#saveHome').onclick = async () => {
     const home = $('#homeAddr').value.trim().slice(0, 200);
     try { await cloud.updateSpace(S.space, { home }); S.cal.home = home; toast(home ? 'Saved — the display will show when to leave' : 'Removed'); }

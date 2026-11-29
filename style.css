@@ -385,3 +385,17 @@ html, body { overflow-x: hidden; }
   .approve { width: auto; }
 }
 .wxrow .wx { margin-left: 0; }
+
+/* Countdowns, stars, dinners, display photos */
+.cds { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.cd { background: var(--soft); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; }
+.cd b { color: var(--accent); margin-left: 2px; }
+.stars { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.mealrow { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+.mealrow span { font-weight: 700; font-size: 14px; }
+.mealrow .in { margin: 0; }
+.photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 8px 0; }
+.photogrid:empty { display: none; }
+.ph { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--soft); }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; border: 0; }

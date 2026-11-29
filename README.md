@@ -11,6 +11,10 @@ A shared family calendar that runs free on GitHub Pages.
 - **Email**: ask Claude to "scan my email for schedules" and it adds what it finds (via `scripts/add-events.mjs`).
 - **Practices hidden for relatives**: every event has a type (game, practice, concert/program, church, school, other), guessed from the title or picked when you add it. Relatives see everything except practices unless they tap **Practices**; Sam & Emily see it all.
 - **Lists**: a shared grocery list and chores (assign to a kid, once / every day / certain days / every week). The Chore chart tab has kids down the side and days across: pick or drag a chore (dishes, trash, feed the dogs…) into a kid's day, drag to move it, tap a kid's name for every day. The Today tab is for checking chores off. The kitchen display shows today's chores and groceries, and anyone can tap to check things off.
+- **Stars**: every chore or morning step a kid checks off earns a ⭐ for the week (resets Sunday), shown by their name on the Today list and the kitchen display.
+- **Meals**: Lists → 🍽️ Meals plans dinners for the week. Tonight's shows on the kitchen display's Today column, the rest under each day.
+- **Countdowns**: tick 🎉 *Count down to it* on an event (More options) to show “Tom's Birthday · 145 days” at the top of the calendar and on the display. Birthdays can repeat **Every year**.
+- **Kitchen display extras**: a forecast on every day, a seasonal trim along the bottom, and family photos (Settings → Kitchen display → Photos) for one minute out of every five once nobody has tapped it for 5 minutes (not at night). Photos only show on a paired display.
 - **Notifications**: each phone can turn on reminders (30 min, 1 hr, 2 hr or the evening before), alerts when a time or place changes or something is cancelled, and a Sunday-night “week ahead”. On iPhone this only works from the Home Screen app.
 - **Weekly email**: every Sunday evening relatives can get an email with the week’s games, concerts, church and school events (Settings → Weekly email).
 - **Private**: all calendar data is encrypted with the family passcode before it's saved to this repo. Relatives get the link + passcode and can view; editors also add a GitHub token on their device.
@@ -25,7 +29,7 @@ A shared family calendar that runs free on GitHub Pages.
 
 ## Turning on lists, notifications and the weekly email (one time)
 
-These need the new database rules. In the [Firebase console](https://console.firebase.google.com/project/family-calendar-513401/firestore/rules) → **Firestore Database → Rules**, replace everything with the contents of `firestore.rules` and tap **Publish**.
+These need the new database rules. In the [Firebase console](https://console.firebase.google.com/project/family-calendar-513401/firestore/rules) → **Firestore Database → Rules**, replace everything with the contents of `firestore.rules` and tap **Publish**. (Meals and display photos need the rules from Nov 29, 2026 or later.)
 
 **Morning routine** (Lists → ✅ Today → ☀️ Morning) also needs the latest rules published. It's a checklist every kid gets on school mornings (water bottle, breakfast, teeth, snack — add or remove steps there). The Today list and the kitchen display show the morning routine until 11am, then the chores — or switch to chores as soon as every kid has checked off the morning routine. Tap ☀️ Morning / 🧹 Chores to switch by hand.
 
