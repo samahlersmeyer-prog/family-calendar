@@ -326,6 +326,7 @@ function paint() {
     <footer>
       <span>${S.online ? `Updated ${shortTime(utcToWall(new Date(S.updated || Date.now())))}` : '<span class="off">Offline — showing the last update</span>'}</span>
       ${seasonTrim(today)}
+      <a href="../../pixel-wall/display/?from=cal">🟦 Pixel Wall</a>
       ${S.editor ? `<span>Showing everything for ${esc((S.user?.name || '').split(' ')[0] || S.user?.email)}</span>` : S.display ? '<span>Showing everything</span>' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
     </footer>
     ${S.pairCode ? `<div class="pair"><div class="card">
