@@ -3,19 +3,19 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=47';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=47';
-import { decryptJSON } from '../lib/crypto.js?v=47';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=47';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=47';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=47';
+import { initCloud } from '../lib/cloud.js?v=48';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=48';
+import { decryptJSON } from '../lib/crypto.js?v=48';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=48';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=48';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=48';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const UPCOMING_DAYS = 6;
-const COMING_UP_DAYS = 2; // fewer days so full titles fit
+const COMING_UP_DAYS = 3;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,7 +143,7 @@ function listsCol() {
     return `<div class="kidchores ${left ? '' : 'alldone'}"><div class="kn">${w && kidOrder.includes(w) && (S.cal.kids || KIDS).includes(w) ? `<i class="kdot" style="background:${esc(kidColor(w, S.cal.kids || KIDS))}"></i>` : ''}${esc(w || 'Anyone')}${left ? '' : `<small>${mode === 'am' ? 'ready ✓' : 'done ✓'}</small>`}${w ? stars(w) : ''}</div><div class="chips">${mine.map(chip).join('')}</div></div>`; };
   return `<div class="col lists">
     ${hasAM && hasChores ? `<div class="modes"><button data-mode="am" class="${mode === 'am' ? 'on' : ''}">${emo('2600')}Morning</button><button data-mode="todo" class="${mode === 'todo' ? 'on' : ''}">${emo('1f9f9')}Chores</button></div>` : ''}
-    ${allChores.length ? `<h2>${mode === 'am' ? 'Morning routine' : 'Today’s chores'}</h2><div class="list">${whos.map(kidCard).join('')}</div>` : ''}
+    ${allChores.length ? `<h2>${mode === 'am' ? 'Morning routine' : 'Today’s chores'}</h2><div class="list chores">${whos.map(kidCard).join('')}</div>` : ''}
     ${shop.length ? `<h2>Groceries</h2><div class="list">${shop.map((i) => row(i)).join('')}</div>` : ''}
   </div>`;
 }
@@ -246,6 +246,15 @@ function countdownChips(today) {
   return countdowns(all, today).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
 }
 
+/* One small seasonal touch in the bottom-left corner */
+function seasonTrim(d) {
+  const m = +d.slice(5, 7), day = +d.slice(8);
+  const set = m === 12 ? (day <= 26 ? ['1f384', '2744'] : ['2744']) : m <= 2 ? (m === 2 && day <= 14 ? ['1f496'] : ['2744'])
+    : m <= 5 ? ['1f337', '1f338'] : m === 7 && day <= 4 ? ['1f1fa-1f1f8'] : m <= 8 ? ['2600', '1f33b']
+    : m === 10 ? ['1f383', '1f342'] : m === 11 ? ['1f983', '1f342'] : ['1f342'];
+  return `<span class="season" aria-hidden="true">${set.map((c) => emo(c)).join('')}</span>`;
+}
+
 function nextUp(idx, now) {
   const today = now.slice(0, 10);
   S.nextText = '';
@@ -319,6 +328,7 @@ function paint() {
       ${listsCol()}
     </div>
     <footer>
+      ${seasonTrim(today)}
       ${S.online ? '' : '<span class="off">Offline — showing the last update</span>'}
       <span class="sp"></span>
       ${S.editor || S.display ? '' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}

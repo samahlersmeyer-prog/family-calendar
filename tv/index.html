@@ -133,6 +133,18 @@
     .modes .cem { width: 1.2rem; height: 1.2rem; }
 
     /* Countdowns, dinner, stars, day forecast, seasonal trim */
+    /* Every column runs the full height: Today's cards and the days ahead share the space, chores fill the right column */
+    #today, #upcoming { display: flex; flex-direction: column; }
+    #today > .banner { align-self: flex-start; }
+    #today > .ev { flex: 1 0 auto; max-height: 11rem; align-items: center; }
+    #today > .ev .bar { align-self: stretch; }
+    #today > .empty { flex: 1; display: grid; place-items: center; }
+    #upcoming > .day { flex: 1 0 auto; }
+    .col.lists { display: flex; flex-direction: column; }
+    .col.lists .list.chores { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .chores .kidchores { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+    .season { display: flex; gap: 0.35rem; }
+    .season .cem { width: 1.3rem; height: 1.3rem; }
     .banner .cem { width: 1.15rem; height: 1.15rem; margin-right: 0.4rem; vertical-align: -0.2rem; }
     .banner.cd b { color: var(--accent); margin-left: 0.2rem; }
     .day h3 .dx { margin-left: auto; display: flex; gap: 0.9rem; font-style: normal; font-weight: 700; font-size: 0.95rem; color: var(--ink); white-space: nowrap; min-width: 0; }
@@ -161,6 +173,6 @@
 <body>
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
-  <script type="module" src="tv.js?v=27"></script>
+  <script type="module" src="tv.js?v=28"></script>
 </body>
 </html>
