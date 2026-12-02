@@ -3,18 +3,19 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=46';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=46';
-import { decryptJSON } from '../lib/crypto.js?v=46';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=46';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=46';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=46';
+import { initCloud } from '../lib/cloud.js?v=47';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=47';
+import { decryptJSON } from '../lib/crypto.js?v=47';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=47';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=47';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=47';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const UPCOMING_DAYS = 6;
+const COMING_UP_DAYS = 2; // fewer days so full titles fit
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -245,15 +246,6 @@ function countdownChips(today) {
   return countdowns(all, today).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
 }
 
-/* A little seasonal trim along the bottom */
-function seasonTrim(d) {
-  const m = +d.slice(5, 7), day = +d.slice(8);
-  const set = m === 12 ? (day <= 26 ? ['1f384', '2744'] : ['2744']) : m <= 2 ? (m === 2 && day <= 14 ? ['1f496', '2744'] : ['2744'])
-    : m <= 5 ? ['1f337', '1f338'] : m === 7 && day <= 4 ? ['1f1fa-1f1f8', '2600'] : m <= 8 ? ['2600', '1f33b']
-    : m === 10 ? ['1f342', '1f383', '1f341'] : m === 11 ? ['1f342', '1f983', '1f341'] : ['1f342', '1f341'];
-  return `<span class="season" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => emo(set[i % set.length])).join('')}</span>`;
-}
-
 function nextUp(idx, now) {
   const today = now.slice(0, 10);
   S.nextText = '';
@@ -286,10 +278,13 @@ function paint() {
   const greeting = +nowWall.slice(11, 13) < 12 ? 'Good morning' : +nowWall.slice(11, 13) < 17 ? 'Good afternoon' : 'Good evening';
   document.documentElement.classList.toggle('night', isNight(nowWall));
 
+  // a "maybe" that repeats (e.g. daily Advent prayer) shows on Today only
+  const seen = {};
+  for (let i = 0; i <= COMING_UP_DAYS; i++) for (const e of idx[addDays(today, i)] || []) seen[e.title] = (seen[e.title] || 0) + 1;
   const upcoming = [];
-  for (let i = 1; i <= UPCOMING_DAYS; i++) {
+  for (let i = 1; i <= COMING_UP_DAYS; i++) {
     const d = addDays(today, i);
-    const evs = idx[d] || [];
+    const evs = (idx[d] || []).filter((e) => !(isMaybe(e) && seen[e.title] > 1));
     upcoming.push(`<section class="day"><h3>${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} <span>${md(d)}</span>${dayExtras(d)}</h3>
       ${evs.length ? evs.map((e) => {
         const c = calOf(e.cal);
@@ -324,10 +319,10 @@ function paint() {
       ${listsCol()}
     </div>
     <footer>
-      <span>${S.online ? `Updated ${shortTime(utcToWall(new Date(S.updated || Date.now())))}` : '<span class="off">Offline — showing the last update</span>'}</span>
-      ${seasonTrim(today)}
-      <a href="../../pixel-wall/display/?from=cal">🟦 Pixel Wall</a>
-      ${S.editor ? `<span>Showing everything for ${esc((S.user?.name || '').split(' ')[0] || S.user?.email)}</span>` : S.display ? '<span>Showing everything</span>' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
+      ${S.online ? '' : '<span class="off">Offline — showing the last update</span>'}
+      <span class="sp"></span>
+      ${S.editor || S.display ? '' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
+      <a href="../../pixel-wall/display/?from=cal">Pixel Wall</a>
     </footer>
     ${S.pairCode ? `<div class="pair"><div class="card">
       <h1>Show private events</h1>

@@ -41,7 +41,7 @@
     .wx .temps small { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
     .wx .when { font-size: 1rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
     .nextup { margin-left: auto; text-align: right; max-width: 42%; padding-bottom: 0.25rem; }
-    .nextup .lbl { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 800; }
+    .nextup .lbl { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 800; }
     .nextup .what { font-size: 1.35rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nextup .leave { font-size: 1.05rem; font-weight: 800; color: var(--ink, inherit); white-space: nowrap; }
     .kb { display: inline-block; width: 1.25em; height: 1.25em; line-height: 1.25em; border-radius: 50%; color: #fff; font-size: 0.72em; font-weight: 800; text-align: center; margin-right: 0.35em; vertical-align: 0.12em; }
@@ -50,7 +50,7 @@
     .cols { display: grid; grid-template-columns: 1.12fr 1fr; gap: 1.4rem; min-height: 0; }
     .col { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
     .col > h2 { margin: 0 0 0.6rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 800; }
-    .col > h2 b { color: var(--accent); }
+    .col > h2 b { color: var(--ink); }
     .list { min-height: 0; overflow: hidden; flex: 1; }
 
     .banner { display: inline-block; background: var(--soft); border-radius: 999px; padding: 0.3rem 0.9rem; font-weight: 700; font-size: 1rem; margin: 0 0.4rem 0.6rem 0; }
@@ -85,7 +85,7 @@
     .day h3 span { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
     .row { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.32rem 0 0.32rem 0.6rem; border-left: 0.32rem solid var(--c, var(--muted)); margin-bottom: 0.25rem; background: var(--card); border-radius: 0 0.5rem 0.5rem 0; }
     .row .t { width: 4.6rem; flex: none; font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; }
-    .row .title { font-weight: 700; font-size: 1.08rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; padding-right: 0.5rem; }
+    .row .title { font-weight: 700; font-size: 1.08rem; line-height: 1.25; min-width: 0; flex: 1; padding-right: 0.5rem; }
     .row .rwx { flex: none; color: var(--muted); font-weight: 700; font-size: 0.95rem; padding-right: 0.6rem; white-space: nowrap; }
     .row .title small { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
     .more { color: var(--muted); font-weight: 700; font-size: 0.95rem; padding: 0.2rem 0 0 0.9rem; }
@@ -142,8 +142,6 @@
     .row.mealrow .cem { width: 1.1rem; height: 1.1rem; vertical-align: -0.2rem; }
     .stars { margin-left: 0.5rem; font-size: 0.9rem; font-weight: 800; color: var(--ink); }
     .stars .cem { width: 1rem; height: 1rem; margin-right: 0.2rem; vertical-align: -0.12rem; }
-    .season { flex: 1; display: flex; justify-content: space-around; overflow: hidden; height: 1.3rem; opacity: 0.6; min-width: 0; }
-    .season .cem { width: 1.15rem; height: 1.15rem; flex: none; }
     #photos { position: fixed; inset: 0; background: #000; z-index: 10; cursor: pointer; }
     #photos img { width: 100%; height: 100%; object-fit: contain; animation: fadein 1.2s ease; }
     #photos .pinfo { position: absolute; left: 1.8rem; bottom: 1.4rem; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
@@ -163,6 +161,6 @@
 <body>
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
-  <script type="module" src="tv.js?v=26"></script>
+  <script type="module" src="tv.js?v=27"></script>
 </body>
 </html>
