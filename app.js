@@ -1,13 +1,13 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=48';
-import { parseICS, hashId } from './lib/ics.js?v=48';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=48';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=48';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=48';
-import { initCloud } from './lib/cloud.js?v=48';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=48';
-import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=48';
-import { ICON } from './lib/icons.js?v=48';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=48';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=49';
+import { parseICS, hashId } from './lib/ics.js?v=49';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=49';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=49';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=49';
+import { initCloud } from './lib/cloud.js?v=49';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=49';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=49';
+import { ICON } from './lib/icons.js?v=49';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=49';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
@@ -1123,6 +1123,8 @@ function openEdit(e, day) {
       if (end <= start) end = +f.et.value.slice(0, 2) < 5 ? addDays(end, 1) : addMinutes(start, 60);
     }
     const out = { ...e, createdAt: e.createdAt || Date.now(), id: e.id || newId(), cal: f.cal.value, title: f.title.value.trim(), allDay, start, end, location: f.location.value.trim(), notes: f.notes.value.trim(), source: e.source || 'manual' };
+    // A team-feed game whose time was changed by hand keeps that time (see mergeFeeds)
+    if (e.feedId && !allDay && (start !== e.start || end !== e.end)) out.keepTime = true;
     if (f.kind.value) out.kind = f.kind.value; else delete out.kind;
     if (f.priv.checked) out.private = true; else delete out.private;
     if (f.maybe.checked) out.maybe = true; else delete out.maybe;
