@@ -1,13 +1,13 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=49';
-import { parseICS, hashId } from './lib/ics.js?v=49';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=49';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=49';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=49';
-import { initCloud } from './lib/cloud.js?v=49';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=49';
-import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=49';
-import { ICON } from './lib/icons.js?v=49';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=49';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=50';
+import { parseICS, hashId } from './lib/ics.js?v=50';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=50';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=50';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=50';
+import { initCloud } from './lib/cloud.js?v=50';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=50';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=50';
+import { ICON } from './lib/icons.js?v=50';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=50';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
@@ -1578,7 +1578,10 @@ function startEmailScan() {
     client_id: googleClientId(),
     hint: S.user?.email,
     scope: GMAIL_SCOPE,
-    callback: (r) => (r.error ? toast(r.error_description || 'Google sign-in failed', 5000) : runEmailScan(r.access_token)),
+    callback: (r) => r.error ? toast(r.error_description || 'Google sign-in failed', 5000)
+      // Google lets you untick the Gmail box on its sign-in screen; then every Gmail call is a 403.
+      : !g.hasGrantedAllScopes(r, GMAIL_SCOPE) ? toast('Tick the Gmail box on Google’s screen, then scan again.', 7000)
+      : runEmailScan(r.access_token),
     error_callback: (e) => toast(e.type === 'popup_closed' ? 'Sign-in was closed' : 'Google sign-in failed — check the Client ID setup', 5000),
   });
   client.requestAccessToken();
@@ -1595,7 +1598,10 @@ async function gm(path, token, tries = 2) {
   } finally { clearTimeout(timer); }
   if ((r.status === 429 || r.status >= 500) && tries > 1) { await new Promise((ok) => setTimeout(ok, 1500)); return gm(path, token, tries - 1); }
   if (r.status === 401) throw new Error('Google sign-in expired — scan again.');
-  if (r.status === 403) throw new Error('Gmail said no (403). Make sure the Gmail API is enabled and you’re a test user.');
+  if (r.status === 403) {
+    const why = (await r.json().catch(() => ({})))?.error?.message;
+    throw new Error('Gmail said no (403)' + (why ? ': ' + why : '. Scan again and tick the Gmail box.'));
+  }
   if (!r.ok) throw new Error('Gmail error ' + r.status);
   return r.json();
 }
