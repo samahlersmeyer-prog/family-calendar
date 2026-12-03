@@ -1,6 +1,7 @@
 // Advent tree for the kitchen display: 25 doors, one a day (Dec 1–25), taking turns youngest → oldest.
-// Opening today's door hangs its ornament on the tree and shows a joke. Earlier days are hung automatically,
-// so only "today's door is open" is remembered (on this screen) — a wiped tablet rebuilds the tree from the date.
+// Opening a door hangs its ornament on the tree and shows a joke. A missed day's door stays closed until someone
+// opens it, and "Put it back" takes an ornament off so it can be opened again. Which doors are open is remembered
+// on this screen (the first time, every day before today counts as opened).
 const TURNS = ['Josie', 'Louie', 'Junie', 'Theo', 'Max'];
 export const adventKid = (day) => TURNS[(day - 1) % TURNS.length];
 
@@ -43,8 +44,16 @@ const FILL = [21, 3, 14, 8, 0, 18, 11, 5, 23, 15, 1, 9, 19, 6, 12, 2, 22, 16, 4,
 const spot = (day) => (day === 25 ? [50, 6.5] : SPOTS[FILL[day - 1]]);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KEY = 'fc:advent';
-const openedToday = (today) => { try { return localStorage.getItem(KEY) === today; } catch { return false; } };
+const keyOf = (today) => `fc:advent:${today.slice(0, 4)}`;
+/** The set of opened door numbers this December. */
+function opened(today) {
+  try {
+    const v = localStorage.getItem(keyOf(today));
+    if (v) return new Set(JSON.parse(v));
+  } catch {}
+  return new Set(Array.from({ length: Math.min(dayOf(today), 26) - 1 }, (_, i) => i + 1)); // started before this existed
+}
+function save(today, set) { try { localStorage.setItem(keyOf(today), JSON.stringify([...set].sort((a, b) => a - b))); } catch {} }
 /** Advent day number (1–25) for a wall date in December, else 0. Dec 26–31 counts as 26 (tree finished). */
 const dayOf = (today) => (today.slice(5, 7) === '12' ? Math.min(+today.slice(8), 26) : 0);
 
@@ -53,7 +62,7 @@ export function adventChip(today, color) {
   const d = dayOf(today);
   if (!d) return '';
   const tree = '<img class="cem" src="../emoji/1f384.svg" alt="" width="20" height="20">';
-  if (d <= 25 && !openedToday(today)) {
+  if (d <= 25 && !opened(today).has(d)) {
     const k = adventKid(d);
     return `<button class="banner advchip due" data-advent style="--c:${esc(color(k))}">${tree}${esc(k)}’s turn: open Dec ${d}</button>`;
   }
@@ -64,14 +73,16 @@ export function adventChip(today, color) {
 export function showAdvent(el, today, color, onClose) {
   const d = dayOf(today);
   if (!d) return;
-  const isOpen = (n) => n < d || (n === d && openedToday(today));
+  const done = opened(today);
+  save(today, done); // keeps the first-time "already opened" days
+  const isOpen = (n) => done.has(n);
   const img = (n) => `<img src="../emoji/${DAYS[n - 1][0]}.svg" alt="" draggable="false">`;
   const orn = (n) => {
     const [x, y] = spot(n), k = adventKid(n);
     return `<div class="orn ${n === 25 ? 'star' : ''}" data-orn="${n}" style="left:${x}%;top:${y}%;--c:${esc(color(k))}">${img(n)}${n === 25 ? '' : `<b>${esc(k[0])}</b>`}</div>`;
   };
   const door = (n) => {
-    const k = adventKid(n), st = isOpen(n) ? 'open' : n === d ? 'today' : 'later';
+    const k = adventKid(n), st = isOpen(n) ? 'open' : n === d ? 'today' : n < d ? 'missed' : 'later';
     return `<button class="door ${st}" data-door="${n}" style="--c:${esc(color(k))}" aria-label="December ${n}, ${esc(k)}">
       <span class="inside">${img(n)}</span>
       <span class="leaf"><b>${n}</b><small><i></i>${esc(k)}</small></span>
@@ -98,8 +109,16 @@ export function showAdvent(el, today, color, onClose) {
   const tell = (n, fresh) => {
     const [, name, q, a] = DAYS[n - 1], k = adventKid(n);
     joke.innerHTML = `<div class="jk-who">${fresh ? `${esc(k)} found the ${esc(name.toLowerCase())}!` : `Dec ${n} · ${esc(k)}’s ${esc(name.toLowerCase())}`}</div>
-      <div class="jk-q">${esc(q)}</div><button class="jk-a" data-answer>Tap for the answer</button>`;
+      <div class="jk-q">${esc(q)}</div><div class="jk-row"><button class="jk-a" data-answer>Tap for the answer</button><button class="jk-back" data-back>Put it back</button></div>`;
     joke.hidden = false;
+    joke.querySelector('[data-back]').onclick = (ev) => {
+      ev.stopPropagation();
+      done.delete(n); save(today, done);
+      el.querySelector(`[data-orn="${n}"]`)?.remove();
+      const b = el.querySelector(`[data-door="${n}"]`);
+      b.classList.replace('open', n === d ? 'today' : 'missed');
+      joke.innerHTML = `<div class="jk-q">The ${esc(name.toLowerCase())} is back behind door ${n} — ${esc(k)} can open it again.</div>`;
+    };
     joke.querySelector('[data-answer]').onclick = (ev) => { ev.stopPropagation(); ev.currentTarget.outerHTML = `<div class="jk-a shown">${esc(a)}</div>`; };
   };
   el.querySelectorAll('[data-door]').forEach((b) => (b.onclick = (ev) => {
@@ -111,8 +130,8 @@ export function showAdvent(el, today, color, onClose) {
       b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
       return;
     }
-    try { localStorage.setItem(KEY, today); } catch {}
-    b.classList.replace('today', 'open');
+    done.add(n); save(today, done);
+    b.classList.remove('today', 'missed'); b.classList.add('open');
     // The ornament flies from the door up to its spot on the tree.
     const box = el.querySelector('.treebox');
     box.insertAdjacentHTML('beforeend', orn(n));

@@ -8,7 +8,7 @@ import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } f
 import { decryptJSON } from '../lib/crypto.js?v=49';
 import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=49';
 import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=49';
-import { adventChip, showAdvent } from './advent.js?v=1';
+import { adventChip, showAdvent } from './advent.js?v=2';
 import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=49';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
