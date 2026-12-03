@@ -162,6 +162,50 @@
     @keyframes fadein { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { #photos img { animation: none; } }
 
+    /* Advent tree (December): chip on Today, full-screen tree + doors */
+    .advchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: var(--ink); cursor: pointer; }
+    .advchip.due { background: var(--c); color: #fff; box-shadow: 0 0.15rem 0.6rem rgba(0,0,0,.18); }
+    #advent { position: fixed; inset: 0; z-index: 20; background: radial-gradient(120% 90% at 30% 20%, #17342a 0%, #0b1a15 70%); color: #f7efe1; }
+    .adv { height: 100%; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem; padding: 1.6rem 2rem; }
+    .treebox { position: relative; align-self: center; justify-self: center; height: min(100%, 92vh); aspect-ratio: 0.86; }
+    .treebox svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0.8rem 1.4rem rgba(0,0,0,.45)); }
+    .orn { position: absolute; width: 10%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fffaf0; border: 0.28rem solid var(--c); display: grid; place-items: center; box-shadow: 0 0.25rem 0.5rem rgba(0,0,0,.35); }
+    .orn::before { content: ''; position: absolute; top: -0.55rem; left: 50%; width: 0.7rem; height: 0.45rem; transform: translateX(-50%); background: #c9a227; border-radius: 0.15rem 0.15rem 0 0; }
+    .orn img { width: 66%; height: 66%; }
+    .orn b { position: absolute; right: -0.35rem; bottom: -0.35rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--c); color: #fff; font-size: 0.75rem; display: grid; place-items: center; }
+    .orn.star { width: 16%; background: none; border: 0; box-shadow: none; filter: drop-shadow(0 0 1.2rem rgba(255,200,80,.7)); }
+    .orn.star::before { display: none; }
+    .orn.star img { width: 100%; height: 100%; }
+    .orn.landed { animation: sway 1.6s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% -0.5rem; }
+    @keyframes sway { 0% { transform: translate(-50%, -50%) rotate(14deg); } 100% { transform: translate(-50%, -50%) rotate(0); } }
+    .side { display: flex; flex-direction: column; min-height: 0; gap: 1rem; }
+    .side header { display: flex; align-items: baseline; gap: 1rem; }
+    .side h1 { margin: 0; font-size: 3rem; font-weight: 800; letter-spacing: -0.03em; }
+    .side header p { margin: 0; font-size: 1.3rem; font-weight: 700; color: #d8c9a8; }
+    .side .close { margin-left: auto; font: inherit; font-size: 1.15rem; font-weight: 800; border: 0.12rem solid rgba(247,239,225,.4); background: transparent; color: inherit; border-radius: 999px; padding: 0.45rem 1.3rem; cursor: pointer; }
+    .doors { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 0.6rem; perspective: 60rem; }
+    .door { position: relative; font: inherit; border: 0; padding: 0; background: #071410; border-radius: 0.7rem; cursor: pointer; color: inherit; }
+    .door .inside { position: absolute; inset: 0; display: grid; place-items: center; }
+    .door .inside img { width: 52%; max-height: 70%; }
+    .door .leaf { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; border-radius: 0.7rem; background: #f3e6cc; color: #7a1c1c; border: 0.15rem solid #e0cfa9; transform-origin: 0 50%; transition: transform 0.75s cubic-bezier(.2,.8,.2,1), box-shadow 0.75s; backface-visibility: hidden; box-shadow: 0 0.2rem 0.4rem rgba(0,0,0,.3); }
+    .door .leaf b { font-size: 2.1rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .door .leaf small { font-size: 0.85rem; font-weight: 700; color: #6b5a3e; white-space: nowrap; }
+    .door .leaf small i { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--c); margin-right: 0.3rem; }
+    .door.open .leaf { transform: rotateY(-108deg); box-shadow: none; }
+    .door.open { box-shadow: inset 0 0 0 0.15rem rgba(247,239,225,.12); }
+    .door.today .leaf { background: #fff6e0; border-color: var(--c); box-shadow: 0 0 0 0.25rem var(--c), 0 0.5rem 1.2rem rgba(0,0,0,.45); animation: knock 2.4s ease-in-out infinite; }
+    .door.later .leaf { background: #d9ccb2; color: #6e4b4b; }
+    .door.nope { animation: nope 0.4s; }
+    @keyframes knock { 0%, 80%, 100% { transform: none; } 85% { transform: rotate(-2deg); } 90% { transform: rotate(2deg); } 95% { transform: rotate(-1deg); } }
+    @keyframes nope { 25% { transform: translateX(-0.4rem); } 75% { transform: translateX(0.4rem); } }
+    .joke { background: #f7efe1; color: #1d2b24; border-radius: 1rem; padding: 1rem 1.3rem; box-shadow: 0 0.6rem 1.6rem rgba(0,0,0,.4); }
+    .jk-who { font-weight: 800; font-size: 1rem; color: #7a1c1c; }
+    .jk-q { font-size: 1.5rem; font-weight: 800; line-height: 1.25; margin-top: 0.2rem; }
+    .jk-a { margin-top: 0.6rem; font: inherit; font-size: 1.2rem; font-weight: 800; border: 0; border-radius: 999px; background: #7a1c1c; color: #fff; padding: 0.5rem 1.3rem; cursor: pointer; }
+    .jk-a.shown { background: none; color: #1f6b3a; padding: 0; font-size: 1.5rem; }
+    @media (prefers-reduced-motion: reduce) { .door .leaf { transition: none; } .door.today .leaf, .orn.landed, .door.nope { animation: none; } }
+    @media (max-aspect-ratio: 1/1) { .adv { grid-template-columns: 1fr; grid-template-rows: 0.9fr 1.1fr; } }
+
     /* Narrow / portrait screens: stack the two columns */
     @media (max-aspect-ratio: 1/1) {
       :root { font-size: clamp(12px, 2.6vw, 28px); }
@@ -173,6 +217,7 @@
 <body>
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
-  <script type="module" src="tv.js?v=28"></script>
+  <div id="advent" hidden></div>
+  <script type="module" src="tv.js?v=29"></script>
 </body>
 </html>

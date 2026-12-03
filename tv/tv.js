@@ -8,6 +8,7 @@ import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } f
 import { decryptJSON } from '../lib/crypto.js?v=49';
 import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=49';
 import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=49';
+import { adventChip, showAdvent } from './advent.js?v=1';
 import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=49';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
@@ -316,6 +317,7 @@ function paint() {
         <h2><b>Today</b></h2>
         <div class="list" id="today">
           ${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}
+          ${adventChip(today, (k) => kidColor(k, kidsOf()))}
           ${countdownChips(today)}
           ${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
@@ -344,12 +346,21 @@ function paint() {
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
   document.querySelectorAll('[data-mode]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); S.modePick = { mode: el.dataset.mode, until: Date.now() + 2 * 3600 * 1000 }; paint(); }));
+  const ad = $('[data-advent]');
+  if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };
   const si = $('#signin');
   if (si) si.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); startPairing(); };
   const pc = $('#pairCancel');
   if (pc) pc.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pairCode = ''; paint(); };
   fit();
 }
+
+/* Advent tree: closes itself after 3 minutes without a tap. */
+let adventClose = null;
+function openAdvent() {
+  adventClose = showAdvent($('#advent'), todayWall(), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); });
+}
+setInterval(() => { if (adventClose && Date.now() - lastTouch > 3 * 60e3) adventClose(); }, 30e3);
 
 /* ---------- pairing: show private events without Google sign-in ---------- */
 let pairUnsub = null;
@@ -379,7 +390,7 @@ let lastTouch = Date.now(), photoAt = 0;
 document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
 function slideshow() {
   const el = $('#photos');
-  const on = S.photos.length && Date.now() - lastTouch > 5 * 60e3 && !isNight(utcToWall(new Date())) && Math.floor(Date.now() / 60e3) % 5 === 0;
+  const on = !adventClose && S.photos.length && Date.now() - lastTouch > 5 * 60e3 && !isNight(utcToWall(new Date())) && Math.floor(Date.now() / 60e3) % 5 === 0;
   if (!on) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
   const p = S.photos[photoAt++ % S.photos.length], t = fmtTime(utcToWall(new Date()));
   el.innerHTML = `<img src="${p.data}" alt=""><div class="pinfo"><div class="clock">${t.hm}<small>${t.ap}</small></div>${S.nextText ? `<div class="pnext">Next: ${esc(S.nextText)}</div>` : ''}</div>`;
