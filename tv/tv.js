@@ -335,6 +335,7 @@ function paint() {
       <span class="sp"></span>
       ${S.editor || S.display ? '' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
       <a href="../../pixel-wall/display/?from=cal">Pixel Wall</a>
+      <a href="https://www.amazon.com/photos/">Photos</a>
     </footer>
     ${S.pairCode ? `<div class="pair"><div class="card">
       <h1>Show private events</h1>
