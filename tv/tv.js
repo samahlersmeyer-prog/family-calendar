@@ -4,7 +4,7 @@
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
 import { initCloud } from '../lib/cloud.js?v=52';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB } from '../lib/chores.js?v=52';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB, setChoreDay, choresFor } from '../lib/chores.js?v=52';
 import { decryptJSON } from '../lib/crypto.js?v=52';
 import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=52';
 import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=52';
@@ -110,7 +110,7 @@ async function start() {
   unsubs.push(cloud.watchSpace(S.space, (d) => { if (d) { S.cal = d; paint(); } }));
   unsubs.push(cloud.watchEvents(S.space, !(S.editor || S.display), (docs) => { S.events = docs; S.updated = Date.now(); paint(); }, () => paint()));
   unsubs.push(cloud.watchRides(S.space, (r) => { S.rides = r || {}; paint(); }));
-  unsubs.push(cloud.watchItems(S.space, (items) => { S.items = items || []; paint(); }));
+  unsubs.push(cloud.watchItems(S.space, (items) => { S.items = items || []; if (items) seedSunday(); paint(); }));
   if (S.editor || S.display) unsubs.push(cloud.watchPhotos(S.space, (ps) => { S.photos = ps.filter((p) => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.data || '')); }));
   await loadFeeds();
   paint();
@@ -150,6 +150,16 @@ function listsCol() {
 }
 // Stars this week: one per thing checked off, reset on Sunday.
 function stars(w) { const n = starsThisWeek(S.items, w); return n ? `<span class="stars">${emo('2b50')}${n}</span>` : ''; }
+// Laundry + "You pick" on every kid's Sunday, once (same as the phone app; skips any a kid already has).
+function seedSunday() {
+  if (store.get('sundaySeed')) return;
+  store.set('sundaySeed', true);
+  const make = (x) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', done: false, by: '', at: Date.now(), ...x });
+  const has = (k, c) => choresFor(S.items, k, 0).some((i) => i.text.trim().toLowerCase() === c.toLowerCase());
+  const puts = (S.cal.kids || KIDS).flatMap((k) => SUNDAY_CHORES.filter((c) => !has(k, c)).map((c) => setChoreDay(S.items, k, c, [0], true, make).put));
+  for (const p of puts) S.items = [...S.items.filter((x) => x.id !== p.id), p];
+  puts.forEach((p) => cloud.putItem(S.space, p).catch(() => {}));
+}
 // "You pick" asks which chore the kid did before checking it off.
 const pickList = () => (S.cal.choreLib || CHORE_LIB).filter((c) => !SUNDAY_CHORES.includes(c));
 function pickCard() {
@@ -306,7 +316,8 @@ function paint() {
   const timed = todays.filter((e) => !e.allDay);
   const t = fmtTime(nowWall);
   const greeting = +nowWall.slice(11, 13) < 12 ? 'Good morning' : +nowWall.slice(11, 13) < 17 ? 'Good afternoon' : 'Good evening';
-  document.documentElement.classList.toggle('night', isNight(nowWall));
+  const theme = store.get('theme'); // 'light' | 'dark' | null = auto (dark from sunset to sunrise)
+  document.documentElement.classList.toggle('night', theme ? theme === 'dark' : isNight(nowWall));
 
   // a "maybe" that repeats (e.g. daily Advent prayer) shows on Today only
   const seen = {};
@@ -354,6 +365,7 @@ function paint() {
       ${S.online ? '' : '<span class="off">Offline — showing the last update</span>'}
       <span class="sp"></span>
       ${S.editor || S.display ? '' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
+      <a href="#" id="themeBtn">${theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'Auto'} mode</a>
       <a href="../../pixel-wall/display/?from=cal">Pixel Wall</a>
       ${S.photos.length ? '<a href="#" id="photoBtn">Photos</a>' : ''}
     </footer>
@@ -368,6 +380,8 @@ function paint() {
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
   document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(S.pickFor, el.dataset.pick); }));
+  const tb = $('#themeBtn');
+  if (tb) tb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); store.set('theme', theme === 'light' ? 'dark' : theme === 'dark' ? null : 'light'); paint(); }; // Auto → Light → Dark → Auto
   const pk = $('#pickCancel');
   if (pk) pk.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pickFor = null; paint(); };
   document.querySelectorAll('[data-mode]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); S.modePick = { mode: el.dataset.mode, until: Date.now() + 2 * 3600 * 1000 }; paint(); }));
