@@ -1,14 +1,14 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=51';
-import { parseICS, hashId } from './lib/ics.js?v=51';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=51';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=51';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=51';
-import { initCloud } from './lib/cloud.js?v=51';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=51';
-import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=51';
-import { ICON } from './lib/icons.js?v=51';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=51';
-import { exifDate } from './lib/exif.js?v=51';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=52';
+import { parseICS, hashId } from './lib/ics.js?v=52';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=52';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=52';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=52';
+import { initCloud } from './lib/cloud.js?v=52';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek, SUNDAY_CHORES } from './lib/chores.js?v=52';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=52';
+import { ICON } from './lib/icons.js?v=52';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=52';
+import { exifDate } from './lib/exif.js?v=52';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
@@ -240,7 +240,7 @@ async function start() {
     }, (err) => { toast('Couldn’t load events: ' + (err.code || err.message), 6000); res(); }));
   });
   unsubs.push(cloud.watchRides(S.space, (r) => { S.rides = r || {}; if (!first) paint(); }));
-  if (S.editor) unsubs.push(cloud.watchItems(S.space, (items) => { S.itemsErr = items === null; S.items = items || []; if (S.listsOpen) drawLists(); }));
+  if (S.editor) unsubs.push(cloud.watchItems(S.space, (items) => { S.itemsErr = items === null; S.items = items || []; if (items) seedSunday(); if (S.listsOpen) drawLists(); }));
   if (!(await spaceReady)) {
     unsubs.forEach((f) => f()); unsubs = [];
     store.set('space', null); store.set('snap', null); S.space = null; S.cal = null;
@@ -2093,6 +2093,14 @@ async function applyChore(changes) {
 }
 const makeChore = (x) => ({ id: newId(), list: 'todo', done: false, by: myName() || '', at: Date.now(), ...x });
 function choreOn(kid, chore, wds, on) { return setChoreDay(S.items, kid, chore, wds, on, makeChore); }
+// Put Laundry + "You pick" on every kid's Sunday once (skips any a kid already has on Sunday).
+function seedSunday() {
+  if (store.get('sundaySeed')) return;
+  store.set('sundaySeed', true);
+  const puts = kidsList().flatMap((k) => SUNDAY_CHORES.filter((c) => !hasChore(k, c, 0)).map((c) => choreOn(k, c, [0], true).put));
+  for (const p of puts) S.items = [...S.items.filter((x) => x.id !== p.id), p];
+  puts.forEach((p) => cloud.putItem(S.space, p).catch(listErr));
+}
 const hasChore = (kid, chore, wd) => choresFor(S.items, kid, wd).some((i) => i.text.trim().toLowerCase() === chore.trim().toLowerCase());
 
 function drawBoard(box) {

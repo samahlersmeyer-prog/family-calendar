@@ -3,13 +3,13 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=51';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=51';
-import { decryptJSON } from '../lib/crypto.js?v=51';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=51';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=51';
+import { initCloud } from '../lib/cloud.js?v=52';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB } from '../lib/chores.js?v=52';
+import { decryptJSON } from '../lib/crypto.js?v=52';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=52';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=52';
 import { adventChip, showAdvent } from './advent.js?v=2';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=51';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=52';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
@@ -137,7 +137,7 @@ function listsCol() {
   const kidOrder = [...(S.cal.kids || KIDS), 'Mom', 'Dad'];
   const allChores = [...chores, ...doneToday];
   const whos = [...new Set(allChores.map((i) => i.who || ''))].sort((a, b) => (a === '') - (b === '') || kidOrder.indexOf(a) - kidOrder.indexOf(b));
-  const chip = (i) => { const done = itemDone(i); return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(i.text)}">${choreIconImg(i.text, '../')}<span class="cw">${esc(i.text)}</span>${done ? '<b class="ck">✓</b>' : ''}</span>`; };
+  const chip = (i) => { const done = itemDone(i), p = (store.get('pick:' + i.id) || '').split('|'), t = done && p[0] === todayWall() && p[1] ? p[1] : i.text; return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(t)}">${choreIconImg(t, '../')}<span class="cw">${esc(t)}</span>${done ? '<b class="ck">✓</b>' : ''}</span>`; };
   // One row per kid: name, then a button per chore with its emoji and name.
   const kidCard = (w) => { const mine = allChores.filter((i) => (i.who || '') === w).sort((a, b) => (a.at || 0) - (b.at || 0));
     const left = mine.filter((i) => !itemDone(i)).length;
@@ -150,10 +150,22 @@ function listsCol() {
 }
 // Stars this week: one per thing checked off, reset on Sunday.
 function stars(w) { const n = starsThisWeek(S.items, w); return n ? `<span class="stars">${emo('2b50')}${n}</span>` : ''; }
-async function tick(id) {
+// "You pick" asks which chore the kid did before checking it off.
+const pickList = () => (S.cal.choreLib || CHORE_LIB).filter((c) => !SUNDAY_CHORES.includes(c));
+function pickCard() {
+  const i = S.items.find((x) => x.id === S.pickFor);
+  if (!i) return '';
+  return `<div class="pair"><div class="card"><h1>${esc(i.who ? i.who + ', what' : 'What')} did you pick?</h1>
+    <div class="chips picks">${pickList().map((c) => `<span class="chore" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span></span>`).join('')}</div>
+    <a href="#" id="pickCancel">Cancel</a></div></div>`;
+}
+async function tick(id, pick) {
   const i = S.items.find((x) => x.id === id);
   if (!i) return;
   const done = !itemDone(i);
+  if (done && i.text === YOU_PICK && !pick) { S.pickFor = id; return paint(); }
+  S.pickFor = null;
+  if (i.text === YOU_PICK) store.set('pick:' + id, done ? todayWall() + '|' + pick : null); // kept on this screen: the database rules don't take a new field
   const up = tickItem(i, done);
   S.items = S.items.map((x) => (x.id === id ? up : x)); paint();
   try { await cloud.putItem(S.space, up); } catch {}
@@ -352,8 +364,12 @@ function paint() {
       <p class="muted">This screen updates by itself once it’s approved.</p>
       <a href="#" id="pairCancel">Cancel</a>
     </div></div>` : ''}
+    ${S.pickFor ? pickCard() : ''}
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
+  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(S.pickFor, el.dataset.pick); }));
+  const pk = $('#pickCancel');
+  if (pk) pk.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pickFor = null; paint(); };
   document.querySelectorAll('[data-mode]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); S.modePick = { mode: el.dataset.mode, until: Date.now() + 2 * 3600 * 1000 }; paint(); }));
   const ad = $('[data-advent]');
   if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };
