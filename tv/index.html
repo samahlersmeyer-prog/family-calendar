@@ -158,7 +158,13 @@
     #photos img { width: 100%; height: 100%; object-fit: contain; animation: fadein 1.2s ease; }
     #photos .pinfo { position: absolute; left: 1.8rem; bottom: 1.4rem; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
     #photos .clock small { color: rgba(255,255,255,.8); }
-    #photos .pnext { font-size: 1.4rem; font-weight: 800; margin-top: 0.4rem; }
+    #photos::after { content: ''; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(transparent, rgba(0,0,0,.55)); pointer-events: none; }
+    #photos .pinfo { z-index: 1; }
+    #photos .pdate { font-size: 1.6rem; font-weight: 800; margin: 0.2rem 0 0.6rem; }
+    #photos .pwx { margin-left: 0.8rem; font-weight: 700; }
+    #photos .pwx small { color: rgba(255,255,255,.75); }
+    #photos .pnext { font-size: 1.3rem; font-weight: 700; margin-top: 0.25rem; opacity: .95; }
+    #photos .pwhen { position: absolute; right: 1.8rem; bottom: 1.6rem; z-index: 1; color: rgba(255,255,255,.9); font-size: 1.2rem; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
     @keyframes fadein { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { #photos img { animation: none; } }
 
@@ -221,6 +227,6 @@
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
-  <script type="module" src="tv.js?v=30"></script>
+  <script type="module" src="tv.js?v=31"></script>
 </body>
 </html>

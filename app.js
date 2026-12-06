@@ -1,13 +1,14 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=50';
-import { parseICS, hashId } from './lib/ics.js?v=50';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=50';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=50';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=50';
-import { initCloud } from './lib/cloud.js?v=50';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=50';
-import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=50';
-import { ICON } from './lib/icons.js?v=50';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=50';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=51';
+import { parseICS, hashId } from './lib/ics.js?v=51';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=51';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=51';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=51';
+import { initCloud } from './lib/cloud.js?v=51';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek } from './lib/chores.js?v=51';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=51';
+import { ICON } from './lib/icons.js?v=51';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=51';
+import { exifDate } from './lib/exif.js?v=51';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
@@ -2389,7 +2390,7 @@ function openSettings() {
     <label class="f">Home address <span class="muted">(for “Leave by” times on the display)</span></label>
     <div class="two"><input class="in" id="homeAddr" value="${esc(S.cal.home || '')}" placeholder="Street, Fort Wayne, IN" autocomplete="street-address"><button class="btn" id="saveHome">Save</button></div>
     <label class="f">Photos</label>
-    <p class="help">When nobody has tapped the display for 5 minutes, it shows these for one minute out of every five (not at night), with the clock and what’s next. Only editors and paired displays (the 🔒 code above) can see them.</p>
+    <p class="help">When nobody has tapped the display for 5 minutes, it turns into a picture frame with the clock, weather and what’s next (not at night or 6:30–8:30 on weekday mornings). Photos taken on today’s date in past years show first. Tap the screen to go back. You can select hundreds at once. Only editors and paired displays (the 🔒 code above) can see them.</p>
     <div id="photoGrid" class="photogrid"></div>
     <div class="actions"><label class="btn"><input type="file" id="photoAdd" accept="image/*" multiple hidden>📷 Add photos</label></div>
 
@@ -2437,12 +2438,22 @@ function openSettings() {
   $('#photoAdd').onchange = async (ev) => {
     const files = [...ev.target.files];
     ev.target.value = '';
+    let added = 0, bad = 0;
     for (const [n, file] of files.entries()) {
       toast(`Adding photo ${n + 1} of ${files.length}…`, 60000);
-      try { await cloud.putPhoto(S.space, { id: newId(), data: await shrinkPhoto(file), at: Date.now(), by: myName() }); }
-      catch (e) { return toast(/permission/i.test(e.code + e.message) ? 'Photos need the new database rules — see the README.' : e.message, 6000); }
+      try {
+        const data = await shrinkPhoto(file);
+        // When it was taken (for "years ago today"): the photo's own date, or the file's date if it isn't from the last 2 days (a fresh download).
+        const old = file.lastModified && Date.now() - file.lastModified > 2 * 864e5 ? utcToWall(new Date(file.lastModified)).slice(0, 10) : '';
+        const taken = exifDate(await file.slice(0, 256 * 1024).arrayBuffer()) || old;
+        await cloud.putPhoto(S.space, { id: (taken ? `t${taken}_` : '') + newId(), data, at: Date.now(), by: myName() });
+        added++;
+      } catch (e) {
+        if (/permission/i.test(e.code + e.message)) return toast('Photos need the new database rules — see the README.', 6000);
+        bad++; // one unreadable photo shouldn't stop the rest
+      }
     }
-    toast(files.length > 1 ? `${files.length} photos added` : 'Photo added');
+    toast(`${added} photo${added === 1 ? '' : 's'} added${bad ? ` · ${bad} couldn’t be read (iPhone .HEIC photos: add them from Safari on the Mac)` : ''}`, bad ? 10000 : 4000);
   };
   $('#saveHome').onclick = async () => {
     const home = $('#homeAddr').value.trim().slice(0, 200);

@@ -3,13 +3,13 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=50';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=50';
-import { decryptJSON } from '../lib/crypto.js?v=50';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=50';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=50';
+import { initCloud } from '../lib/cloud.js?v=51';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek } from '../lib/chores.js?v=51';
+import { decryptJSON } from '../lib/crypto.js?v=51';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=51';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=51';
 import { adventChip, showAdvent } from './advent.js?v=2';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=50';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=51';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
@@ -259,6 +259,14 @@ function seasonTrim(d) {
 function nextUp(idx, now) {
   const today = now.slice(0, 10);
   S.nextText = '';
+  // the next two events, for the photo screen
+  S.nextList = [];
+  for (let i = 0; i <= UPCOMING_DAYS && S.nextList.length < 2; i++) {
+    const d = addDays(today, i);
+    for (const e of (idx[d] || []).filter((x) => !x.allDay && x.start > now && !isMaybe(x)).slice(0, 2 - S.nextList.length)) {
+      S.nextList.push(`${i === 0 ? '' : i === 1 ? 'Tomorrow ' : WEEKDAYS[dow(d)].slice(0, 3) + ' '}${shortTime(e.start)} · ${e.title}`);
+    }
+  }
   for (let i = 0; i <= UPCOMING_DAYS; i++) {
     const d = addDays(today, i);
     const e = (idx[d] || []).find((x) => !x.allDay && x.start > now && !isMaybe(x));
@@ -335,7 +343,7 @@ function paint() {
       <span class="sp"></span>
       ${S.editor || S.display ? '' : `<a href="#" id="signin" class="signin">🔒 Some events are hidden — tap here to show everything</a>`}
       <a href="../../pixel-wall/display/?from=cal">Pixel Wall</a>
-      <a href="https://www.amazon.com/photos/">Photos</a>
+      ${S.photos.length ? '<a href="#" id="photoBtn">Photos</a>' : ''}
     </footer>
     ${S.pairCode ? `<div class="pair"><div class="card">
       <h1>Show private events</h1>
@@ -351,6 +359,8 @@ function paint() {
   if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };
   const si = $('#signin');
   if (si) si.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); startPairing(); };
+  const pb = $('#photoBtn');
+  if (pb) pb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); photoNow = true; slideshow(); };
   const pc = $('#pairCancel');
   if (pc) pc.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pairCode = ''; paint(); };
   fit();
@@ -385,20 +395,45 @@ async function startPairing() {
 }
 
 /* ---------- family photos when nobody's using the screen ---------- */
-// After 5 minutes without a tap: one minute of photos out of every five (not at night), with the clock and what's next.
+// A picture frame: after 5 minutes without a tap (or the Photos button), photos with the clock, weather and what's next.
+// Not at night or on weekday mornings 6:30–8:30 (the kids' checklist). Photos taken on today's date in past years come first.
 // Photos are added in the app under Settings → Kitchen display. Tap to go back.
-let lastTouch = Date.now(), photoAt = 0;
-document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+let lastTouch = Date.now(), photoNow = false, deck = [], deckDay = '';
+document.addEventListener('pointerdown', (ev) => { lastTouch = Date.now(); if (!ev.target.closest('#photoBtn')) photoNow = false; }, true);
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// The date a photo was taken rides in its id ("t2014-12-05_…"), so the database rules didn't need to change.
+const takenOf = (p) => (/^t(\d{4}-\d\d-\d\d)_/.exec(p.id) || [])[1] || '';
+function nextPhoto(today) {
+  if (!deck.length || deckDay !== today) {
+    deckDay = today;
+    const mmdd = today.slice(5), yr = today.slice(0, 4);
+    const onDay = S.photos.filter((p) => takenOf(p).slice(5) === mmdd && takenOf(p).slice(0, 4) < yr);
+    deck = [...shuffle(onDay), ...shuffle(S.photos.filter((p) => !onDay.includes(p)))];
+  }
+  return deck.shift();
+}
+function photoQuiet(nowWall) {
+  const hm = nowWall.slice(11, 16), wd = dow(nowWall.slice(0, 10));
+  return isNight(nowWall) || (wd >= 1 && wd <= 5 && hm >= '06:30' && hm < '08:30');
+}
 function slideshow() {
-  const el = $('#photos');
-  const on = !adventClose && S.photos.length && Date.now() - lastTouch > 5 * 60e3 && !isNight(utcToWall(new Date())) && Math.floor(Date.now() / 60e3) % 5 === 0;
+  const el = $('#photos'), nowWall = utcToWall(new Date()), today = nowWall.slice(0, 10);
+  const on = !adventClose && S.photos.length && (photoNow || (Date.now() - lastTouch > 5 * 60e3 && !photoQuiet(nowWall)));
   if (!on) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
-  const p = S.photos[photoAt++ % S.photos.length], t = fmtTime(utcToWall(new Date()));
-  el.innerHTML = `<img src="${p.data}" alt=""><div class="pinfo"><div class="clock">${t.hm}<small>${t.ap}</small></div>${S.nextText ? `<div class="pnext">Next: ${esc(S.nextText)}</div>` : ''}</div>`;
+  const p = nextPhoto(today), t = fmtTime(nowWall), taken = takenOf(p);
+  const w = (S.wx || []).find((x) => x.day === today), [, icon] = w ? WX_CODES.find(([cs]) => cs.includes(w.code)) || [0, '🌡️'] : [];
+  const yrs = taken && +today.slice(0, 4) - +taken.slice(0, 4);
+  el.innerHTML = `<img src="${p.data}" alt="">
+    <div class="pinfo">
+      <div class="clock">${t.hm}<small>${t.ap}</small></div>
+      <div class="pdate">${WEEKDAYS[dow(today)]}, ${md(today)}${w ? ` <span class="pwx">${icon} ${w.hi}°<small> / ${w.lo}°</small></span>` : ''}</div>
+      ${(S.nextList || []).map((x) => `<div class="pnext">${esc(x)}</div>`).join('')}
+    </div>
+    ${taken ? `<div class="pwhen">${taken.slice(5) === today.slice(5) && yrs > 0 ? `${yrs} year${yrs > 1 ? 's' : ''} ago today` : `${MONTHS[+taken.slice(5, 7) - 1]} ${taken.slice(0, 4)}`}</div>` : ''}`;
   el.hidden = false;
 }
-$('#photos').onclick = (ev) => { ev.stopPropagation(); lastTouch = Date.now(); slideshow(); };
-setInterval(slideshow, 12e3);
+$('#photos').onclick = (ev) => { ev.stopPropagation(); lastTouch = Date.now(); photoNow = false; slideshow(); };
+setInterval(slideshow, 15e3);
 
 /** Trim what doesn't fit instead of scrolling — nobody scrolls a kitchen screen. */
 function fit() {
