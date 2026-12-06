@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="color-scheme" content="only light"><!-- stops Android from darkening the page itself; night mode is our own -->
+  <meta name="color-scheme" content="light dark"><!-- tells Android the page handles dark itself, so it stops darkening it; our own colors decide light or dark -->
 
   <title>Kitchen Calendar</title>
   <link rel="icon" href="../icon.png">
   <style>
     :root {
-      --bg: #f6f5f1; --card: #ffffff; --ink: #14213d; --muted: #6b7280; --line: #e5e2da;
-      --soft: #efece4; --accent: #e63946; --now: #fde8ea;
+      --bg: #ffffff; --card: #f3f4f6; --ink: #111827; --muted: #6b7280; --line: #e5e7eb;
+      --soft: #eceef1; --accent: #e63946; --now: #fde8ea;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Amazon Ember", sans-serif;
       /* Everything scales with the screen so it reads the same on the Echo Show 8 (1280×800) and bigger screens */
       font-size: clamp(12px, min(1.55vw, 2.5vh), 30px);
-      color-scheme: light;
+      color-scheme: light dark;
     }
     :root.night {
       --bg: #0b1020; --card: #151c2e; --ink: #eef1f7; --muted: #9aa3b5; --line: #263049;
