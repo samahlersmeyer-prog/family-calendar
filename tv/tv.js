@@ -3,13 +3,13 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=52';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB, setChoreDay, choresFor } from '../lib/chores.js?v=52';
-import { decryptJSON } from '../lib/crypto.js?v=52';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=52';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=52';
+import { initCloud } from '../lib/cloud.js?v=53';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB, PICK_EXTRA, setChoreDay, choresFor } from '../lib/chores.js?v=53';
+import { decryptJSON } from '../lib/crypto.js?v=53';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=53';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=53';
 import { adventChip, showAdvent } from './advent.js?v=2';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=52';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=53';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
@@ -135,9 +135,9 @@ function listsCol() {
   const row = (i, done) => `<div class="item ${done ? 'done' : ''}" data-item="${esc(i.id)}"><span class="box">${done ? '✓' : ''}</span><span class="txt">${i.who ? `<b>${esc(i.who)}:</b> ` : ''}${i.list === 'todo' ? choreIconImg(i.text, '../') : ''}${esc(i.text)}</span></div>`;
   // Chores grouped by kid: one card each, with a tap-to-check chip per chore.
   const kidOrder = [...(S.cal.kids || KIDS), 'Mom', 'Dad'];
-  const allChores = [...chores, ...doneToday];
+  const allChores = [...chores, ...doneToday].filter((i) => i.text !== YOU_PICK || !pickedFor(i)); // "You pick" turns into the picked chore
   const whos = [...new Set(allChores.map((i) => i.who || ''))].sort((a, b) => (a === '') - (b === '') || kidOrder.indexOf(a) - kidOrder.indexOf(b));
-  const chip = (i) => { const done = itemDone(i), p = (store.get('pick:' + i.id) || '').split('|'), t = done && p[0] === todayWall() && p[1] ? p[1] : i.text; return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(t)}">${choreIconImg(t, '../')}<span class="cw">${esc(t)}</span>${done ? '<b class="ck">✓</b>' : ''}</span>`; };
+  const chip = (i) => { const done = itemDone(i), undo = !done && String(i.by).startsWith('pick:'); return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(i.text)}">${choreIconImg(i.text, '../')}<span class="cw">${esc(i.text)}</span>${done ? '<b class="ck">✓</b>' : ''}${undo ? `<b class="undo" data-undo="${esc(i.id)}" title="Pick a different chore">↺</b>` : ''}</span>`; };
   // One row per kid: name, then a button per chore with its emoji and name.
   const kidCard = (w) => { const mine = allChores.filter((i) => (i.who || '') === w).sort((a, b) => (a.at || 0) - (b.at || 0));
     const left = mine.filter((i) => !itemDone(i)).length;
@@ -160,22 +160,35 @@ function seedSunday() {
   for (const p of puts) S.items = [...S.items.filter((x) => x.id !== p.id), p];
   puts.forEach((p) => cloud.putItem(S.space, p).catch(() => {}));
 }
-// "You pick" asks which chore the kid did before checking it off.
-const pickList = () => (S.cal.choreLib || CHORE_LIB).filter((c) => !SUNDAY_CHORES.includes(c));
+// "You pick": the kid chooses a chore, which goes on their list (not done yet) as a one-time chore.
+// It's tied to that Sunday's "You pick" through `by`, which hides "You pick" and lets the kid undo the pick.
+const pickKey = (i) => `pick:${i.id}:${todayWall()}`;
+const pickedFor = (i) => S.items.find((x) => x.by === pickKey(i));
+const pickList = () => { const seen = new Set(); return [...(S.cal.choreLib || CHORE_LIB), ...PICK_EXTRA].filter((c) => !SUNDAY_CHORES.includes(c) && !seen.has(c.toLowerCase()) && seen.add(c.toLowerCase())); };
 function pickCard() {
   const i = S.items.find((x) => x.id === S.pickFor);
   if (!i) return '';
-  return `<div class="pair"><div class="card"><h1>${esc(i.who ? i.who + ', what' : 'What')} did you pick?</h1>
+  return `<div class="pair"><div class="card pickcard"><h1>${esc(i.who ? i.who + ', which' : 'Which')} chore will you do?</h1>
     <div class="chips picks">${pickList().map((c) => `<span class="chore" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span></span>`).join('')}</div>
     <a href="#" id="pickCancel">Cancel</a></div></div>`;
 }
-async function tick(id, pick) {
+async function pickChore(c) {
+  const i = S.items.find((x) => x.id === S.pickFor);
+  S.pickFor = null;
+  if (!i) return paint();
+  const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', who: i.who || '', text: c, done: false, by: pickKey(i), at: Date.now() };
+  S.items = [...S.items, item]; paint();
+  try { await cloud.putItem(S.space, item); } catch {}
+}
+async function undoPick(id) {
+  S.items = S.items.filter((x) => x.id !== id); paint();
+  try { await cloud.delItem(S.space, id); } catch {}
+}
+async function tick(id) {
   const i = S.items.find((x) => x.id === id);
   if (!i) return;
+  if (i.text === YOU_PICK) { S.pickFor = id; return paint(); }
   const done = !itemDone(i);
-  if (done && i.text === YOU_PICK && !pick) { S.pickFor = id; return paint(); }
-  S.pickFor = null;
-  if (i.text === YOU_PICK) store.set('pick:' + id, done ? todayWall() + '|' + pick : null); // kept on this screen: the database rules don't take a new field
   const up = tickItem(i, done);
   S.items = S.items.map((x) => (x.id === id ? up : x)); paint();
   try { await cloud.putItem(S.space, up); } catch {}
@@ -379,7 +392,8 @@ function paint() {
     ${S.pickFor ? pickCard() : ''}
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
-  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(S.pickFor, el.dataset.pick); }));
+  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); pickChore(el.dataset.pick); }));
+  document.querySelectorAll('[data-undo]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); undoPick(el.dataset.undo); }));
   const tb = $('#themeBtn');
   if (tb) tb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); store.set('theme', theme === 'light' ? 'dark' : theme === 'dark' ? null : 'light'); paint(); }; // Auto → Light → Dark → Auto
   const pk = $('#pickCancel');

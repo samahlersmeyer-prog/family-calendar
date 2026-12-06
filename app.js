@@ -1,14 +1,14 @@
-import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=52';
-import { parseICS, hashId } from './lib/ics.js?v=52';
-import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=52';
-import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=52';
-import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=52';
-import { initCloud } from './lib/cloud.js?v=52';
-import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek, SUNDAY_CHORES } from './lib/chores.js?v=52';
-import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=52';
-import { ICON } from './lib/icons.js?v=52';
-import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=52';
-import { exifDate } from './lib/exif.js?v=52';
+import { encryptJSON, decryptJSON, encryptBytes, decryptBytes, bytesToB64 } from './lib/crypto.js?v=53';
+import { parseICS, hashId } from './lib/ics.js?v=53';
+import { parseScheduleText, parseBracket, needsWeekend } from './lib/schedule-text.js?v=53';
+import { todayWall, addDays, addMinutes, diffMinutes, dow, validDate, utcToWall, pad } from './lib/tz.js?v=53';
+import { classifyMail, scoreRow, mergeRows, splitSentences, groupRows, KEEP_SCORE, CHECK_SCORE, EVENT, TICKETS } from './lib/mail-filter.js?v=53';
+import { initCloud } from './lib/cloud.js?v=53';
+import { CHORE_LIB, choreIcon, choresFor, setChoreDay, DAY_SHORT, DAY_LONG, itemDone, dueOn, repeatLabel as choreRepeat, MORNING_LIB, MORNING_DAYS, autoMode, doneOnDate, tickItem, starsThisWeek, SUNDAY_CHORES } from './lib/chores.js?v=53';
+import { REPEATS, occurrences, countdowns, mergeFeeds, KINDS, kindOf, KIDS, calKid as calKidOf, titleKid as titleKidOf, forKid as forKidOf, kidColor as kidColorOf } from './lib/events.js?v=53';
+import { ICON } from './lib/icons.js?v=53';
+import { leaveBy, weatherFor, isOutdoor } from './lib/trip.js?v=53';
+import { exifDate } from './lib/exif.js?v=53';
 
 /* ---------- config ---------- */
 const CONFIG = { owner: 'samahlersmeyer-prog', repo: 'family-calendar', branch: 'main' };
