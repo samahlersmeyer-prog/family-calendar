@@ -26,7 +26,7 @@ const store = {
 };
 const app = $('#app');
 
-const S = { photos: [], space: null, user: null, editor: false, display: false, pairCode: '', cal: null, events: [], feeds: [], rides: {}, items: [], updated: 0, online: navigator.onLine };
+const S = { picked: [], photos: [], space: null, user: null, editor: false, display: false, pairCode: '', cal: null, events: [], feeds: [], rides: {}, items: [], updated: 0, online: navigator.onLine };
 let cloud, unsubs = [];
 
 /* ---------- formatting ---------- */
@@ -168,17 +168,21 @@ const pickList = () => { const seen = new Set(); return [...(S.cal.choreLib || C
 function pickCard() {
   const i = S.items.find((x) => x.id === S.pickFor);
   if (!i) return '';
-  return `<div class="pair"><div class="card pickcard"><h1>${esc(i.who ? i.who + ', which' : 'Which')} chore will you do?</h1>
-    <div class="chips picks">${pickList().map((c) => `<span class="chore" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span></span>`).join('')}</div>
-    <a href="#" id="pickCancel">Cancel</a></div></div>`;
+  const n = S.picked.length;
+  return `<div class="pair"><div class="card pickcard"><h1>${esc(i.who ? i.who + ', which' : 'Which')} chores will you do?</h1>
+    <p class="muted">Tap as many as you need.</p>
+    <div class="chips picks">${pickList().map((c) => { const on = S.picked.includes(c); return `<span class="chore ${on ? 'on' : ''}" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span>${on ? '<b class="ck">✓</b>' : ''}</span>`; }).join('')}</div>
+    <button class="btn" id="pickAdd" ${n ? '' : 'disabled'}>${n ? `Add ${n} chore${n > 1 ? 's' : ''}` : 'Pick a chore'}</button>
+    <p><a href="#" id="pickCancel">Cancel</a></p></div></div>`;
 }
-async function pickChore(c) {
-  const i = S.items.find((x) => x.id === S.pickFor);
-  S.pickFor = null;
+// Each pick is its own chore on the kid's list, so each one checks off (and undoes) on its own.
+async function addPicks() {
+  const i = S.items.find((x) => x.id === S.pickFor), chosen = S.picked;
+  S.pickFor = null; S.picked = [];
   if (!i) return paint();
-  const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', who: i.who || '', text: c, done: false, by: pickKey(i), at: Date.now() };
-  S.items = [...S.items, item]; paint();
-  try { await cloud.putItem(S.space, item); } catch {}
+  const items = chosen.map((c, n) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', who: i.who || '', text: c, done: false, by: pickKey(i), at: Date.now() + n }));
+  S.items = [...S.items, ...items]; paint();
+  try { for (const it of items) await cloud.putItem(S.space, it); } catch {}
 }
 async function undoPick(id) {
   S.items = S.items.filter((x) => x.id !== id); paint();
@@ -187,7 +191,7 @@ async function undoPick(id) {
 async function tick(id) {
   const i = S.items.find((x) => x.id === id);
   if (!i) return;
-  if (i.text === YOU_PICK) { S.pickFor = id; return paint(); }
+  if (i.text === YOU_PICK) { S.pickFor = id; S.picked = []; return paint(); }
   const done = !itemDone(i);
   const up = tickItem(i, done);
   S.items = S.items.map((x) => (x.id === id ? up : x)); paint();
@@ -392,12 +396,14 @@ function paint() {
     ${S.pickFor ? pickCard() : ''}
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
-  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); pickChore(el.dataset.pick); }));
+  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); const c = el.dataset.pick; S.picked = S.picked.includes(c) ? S.picked.filter((x) => x !== c) : [...S.picked, c]; paint(); }));
+  const pa = $('#pickAdd');
+  if (pa) pa.onclick = (ev) => { ev.stopPropagation(); if (S.picked.length) addPicks(); };
   document.querySelectorAll('[data-undo]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); undoPick(el.dataset.undo); }));
   const tb = $('#themeBtn');
   if (tb) tb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); store.set('theme', theme === 'light' ? 'dark' : theme === 'dark' ? null : 'light'); paint(); }; // Auto → Light → Dark → Auto
   const pk = $('#pickCancel');
-  if (pk) pk.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pickFor = null; paint(); };
+  if (pk) pk.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pickFor = null; S.picked = []; paint(); };
   document.querySelectorAll('[data-mode]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); S.modePick = { mode: el.dataset.mode, until: Date.now() + 2 * 3600 * 1000 }; paint(); }));
   const ad = $('[data-advent]');
   if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };

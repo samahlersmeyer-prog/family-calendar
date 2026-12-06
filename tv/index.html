@@ -74,9 +74,12 @@
     .pair a { color: var(--muted); font-size: 1rem; }
     .pair .pickcard { max-width: min(68rem, 94vw); max-height: 94vh; overflow-y: auto; padding: 1.4rem 1.8rem; }
     .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin: 1rem 0 1.1rem; }
-    .picks .chore { padding: .6rem 1rem .6rem .7rem; }
+    .picks .chore { padding: .6rem 1rem .6rem .7rem; background: var(--bg); }
     .picks .chore .cem { width: 1.8rem; height: 1.8rem; }
     .picks .chore .cw { font-size: 1.2rem; }
+    .picks .chore.on { border-color: #22c55e; box-shadow: 0 0 0 0.15rem #22c55e; }
+    .pickcard .muted { margin: 0; }
+    .pickcard .btn:disabled { opacity: 0.4; cursor: default; }
     footer .signin { color: var(--accent); font-weight: 800; text-decoration: none; }
     .list.dense .ev { padding: 0.45rem 0.85rem; margin-bottom: 0.4rem; }
     .list.dense .ev .title { font-size: 1.15rem; -webkit-line-clamp: 1; }
@@ -235,6 +238,6 @@
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
-  <script type="module" src="tv.js?v=34"></script>
+  <script type="module" src="tv.js?v=35"></script>
 </body>
 </html>
