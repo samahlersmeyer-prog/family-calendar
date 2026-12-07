@@ -453,18 +453,20 @@ async function startPairing() {
 
 /* ---------- family photos when nobody's using the screen ---------- */
 // A picture frame: after 5 minutes without a tap (or the Photos button), photos with the clock, weather and what's next.
-// Not at night or on weekday mornings 6:30–8:30 (the kids' checklist). Photos taken on today's date in past years come first.
+// Not at night or on weekday mornings 6:30–8:30 (the kids' checklist). Photos taken this week (±3 days) in past years come first.
 // Photos are added in the app under Settings → Kitchen display. Tap to go back.
 let lastTouch = Date.now(), photoNow = false, deck = [], deckDay = '';
 document.addEventListener('pointerdown', (ev) => { lastTouch = Date.now(); if (!ev.target.closest('#photoBtn')) photoNow = false; }, true);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // The date a photo was taken rides in its id ("t2014-12-05_…"), so the database rules didn't need to change.
 const takenOf = (p) => (/^t(\d{4}-\d\d-\d\d)_/.exec(p.id) || [])[1] || '';
+// Days between the calendar dates, ignoring the year (Dec 30 and Jan 2 are 3 apart).
+const daysApart = (today, taken) => Math.min(...[-1, 0, 1].map((k) => Math.abs(Date.UTC(+today.slice(0, 4) + k, +taken.slice(5, 7) - 1, +taken.slice(8, 10)) - Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) / 864e5));
+const thisWeek = (today, taken) => taken && taken.slice(0, 4) < today.slice(0, 4) && daysApart(today, taken) <= 3;
 function nextPhoto(today) {
   if (!deck.length || deckDay !== today) {
     deckDay = today;
-    const mmdd = today.slice(5), yr = today.slice(0, 4);
-    const onDay = S.photos.filter((p) => takenOf(p).slice(5) === mmdd && takenOf(p).slice(0, 4) < yr);
+    const onDay = S.photos.filter((p) => thisWeek(today, takenOf(p)));
     deck = [...shuffle(onDay), ...shuffle(S.photos.filter((p) => !onDay.includes(p)))];
   }
   return deck.shift();
@@ -486,7 +488,7 @@ function slideshow() {
       <div class="pdate">${WEEKDAYS[dow(today)]}, ${md(today)}${w ? ` <span class="pwx">${icon} ${w.hi}°<small> / ${w.lo}°</small></span>` : ''}</div>
       ${(S.nextList || []).map((x) => `<div class="pnext">${esc(x)}</div>`).join('')}
     </div>
-    ${taken ? `<div class="pwhen">${taken.slice(5) === today.slice(5) && yrs > 0 ? `${yrs} year${yrs > 1 ? 's' : ''} ago today` : `${MONTHS[+taken.slice(5, 7) - 1]} ${taken.slice(0, 4)}`}</div>` : ''}`;
+    ${taken ? `<div class="pwhen">${thisWeek(today, taken) ? `${yrs} year${yrs > 1 ? 's' : ''} ago ${taken.slice(5) === today.slice(5) ? 'today' : 'this week'}` : `${MONTHS[+taken.slice(5, 7) - 1]} ${taken.slice(0, 4)}`}</div>` : ''}`;
   el.hidden = false;
 }
 $('#photos').onclick = (ev) => { ev.stopPropagation(); lastTouch = Date.now(); photoNow = false; slideshow(); };
