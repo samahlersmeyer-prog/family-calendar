@@ -279,10 +279,10 @@ function dayWx(d) {
 }
 const dinner = (d) => S.items.find((i) => i.list === 'meal' && i.date === d)?.text || '';
 const dayExtras = (d) => { const wx = dayWx(d); return wx ? `<em class="dx"><i>${wx}</i></em>` : ''; };
-// School lunch pill: today's until 1pm, then tomorrow's (so the night before shows what's coming)
-function lunchChip(today, nowWall) {
-  const late = +nowWall.slice(11, 13) >= 13, d = late ? addDays(today, 1) : today, m = LUNCH[d];
-  return m ? `<span class="banner meal">${emo('1f374')}${late ? 'Tomorrow’s lunch' : 'Lunch'}: ${esc(m)}</span>` : '';
+// School lunch pills: today's and tomorrow's, so the kids can decide the night before whether to pack
+function lunchChip(today) {
+  return [[today, 'Lunch'], [addDays(today, 1), 'Tomorrow’s lunch']]
+    .map(([d, label]) => LUNCH[d] ? `<span class="banner meal">${emo('1f374')}${label}: ${esc(LUNCH[d])}</span>` : '').join('');
 }
 const mealRow = (d) => { const m = dinner(d); return m ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f37d')}</span><span class="title">Dinner: ${esc(m)}</span></div>` : ''; };
 
@@ -372,7 +372,7 @@ function paint() {
         <div class="list" id="today">
           ${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}
           ${adventChip(today, (k) => kidColor(k, kidsOf()))}
-          ${lunchChip(today, nowWall)}
+          ${lunchChip(today)}
           ${countdownChips(today)}
           ${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
