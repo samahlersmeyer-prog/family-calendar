@@ -279,11 +279,11 @@ function dayWx(d) {
 }
 const dinner = (d) => S.items.find((i) => i.list === 'meal' && i.date === d)?.text || '';
 const dayExtras = (d) => { const wx = dayWx(d); return wx ? `<em class="dx"><i>${wx}</i></em>` : ''; };
-// School lunch pills: today's and tomorrow's, so the kids can decide the night before whether to pack
+// School lunch pill for today; tomorrow's sits under Tomorrow in Coming Up (see lunchRow) so Today keeps room for events
 function lunchChip(today) {
-  return [[today, 'Lunch'], [addDays(today, 1), 'Tomorrow’s lunch']]
-    .map(([d, label]) => LUNCH[d] ? `<span class="banner meal">${emo('1f374')}${label}: ${esc(LUNCH[d])}</span>` : '').join('');
+  return LUNCH[today] ? `<span class="banner meal">${emo('1f374')}Lunch: ${esc(LUNCH[today])}</span>` : '';
 }
+const lunchRow = (d) => LUNCH[d] ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f374')}</span><span class="title">Lunch: ${esc(LUNCH[d])}</span></div>` : '';
 const mealRow = (d) => { const m = dinner(d); return m ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f37d')}</span><span class="title">Dinner: ${esc(m)}</span></div>` : ''; };
 
 /* Countdowns ("Tom's Birthday · 145 days") for events marked "Count down" in the app */
@@ -354,7 +354,7 @@ function paint() {
         const c = calOf(e.cal);
         const place = shortPlace(e.location), wx = wxFor(e, true);
         return `<div class="row" style="--c:${esc(c.color)}"><span class="t">${e.allDay ? 'All day' : shortTime(e.start)}</span><span class="title">${kb(e)}${isMaybe(e) && !/^\s*maybe\b/i.test(e.title) ? 'Maybe: ' : ''}${esc(e.title)}${place ? ` <small>· ${esc(place)}</small>` : ''}</span>${wx ? `<span class="rwx">${esc(wx)}</span>` : ''}</div>`;
-      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}${mealRow(d)}
+      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}${i === 1 ? lunchRow(d) : ''}${mealRow(d)}
     </section>`);
   }
 
@@ -504,7 +504,11 @@ function fit() {
     let hidden = 0;
     const cards = () => [...today.querySelectorAll('.ev:not(.more)')];
     while (today.scrollHeight > today.clientHeight && cards().length > 1) { cards().pop().remove(); hidden++; }
-    if (hidden) today.insertAdjacentHTML('beforeend', `<div class="more">+ ${hidden} more today</div>`);
+    if (hidden) {
+      today.insertAdjacentHTML('beforeend', '<div class="more"></div>');
+      while (today.scrollHeight > today.clientHeight && cards().length > 1) { cards().pop().remove(); hidden++; } // the note itself needs room
+      today.querySelector('.more').textContent = `+ ${hidden} more today`;
+    }
   }
   if (up && up.scrollHeight > up.clientHeight) {
     let hidden = 0;
