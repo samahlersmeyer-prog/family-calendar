@@ -84,6 +84,14 @@
     .list.dense .ev { padding: 0.45rem 0.85rem; margin-bottom: 0.4rem; }
     .list.dense .ev .title { font-size: 1.15rem; }
     .list.dense .ev .t { font-size: 1.05rem; }
+    /* Too many events: one-line times, smaller pills, no place line — still every event name in full */
+    .list.dense .ev .t small:nth-of-type(2) { display: none; }
+    .list.tight .pills .banner { font-size: 0.9rem; padding: 0.2rem 0.7rem; }
+    .list.tight .ev { padding: 0.35rem 0.8rem; margin-bottom: 0.35rem; gap: 0.7rem; }
+    .list.tight .ev .t { width: 4.4rem; font-size: 1rem; }
+    .list.tight .ev .t small { display: inline; margin-left: 0.2rem; font-size: 0.8rem; }
+    .list.tight .ev .title { font-size: 1.05rem; }
+    .list.tight .ev .meta { display: none; }
     .ev.now { background: var(--now); border-color: var(--accent); }
     .tag { display: inline-block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; background: var(--accent); color: #fff; border-radius: 0.3rem; padding: 0.08rem 0.4rem; vertical-align: 0.2em; margin-right: 0.35rem; }
     .tag.soft { background: var(--soft); color: var(--muted); }
@@ -146,7 +154,9 @@
     /* Countdowns, dinner, stars, day forecast, seasonal trim */
     /* Every column runs the full height: Today's cards and the days ahead share the space, chores fill the right column */
     #today, #upcoming { display: flex; flex-direction: column; }
-    #today > .banner { align-self: flex-start; }
+    #today > .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+    #today > .pills .banner { margin: 0; }
+    #today > .pills:empty { display: none; }
     #today > .ev { flex: 1 0 auto; max-height: 11rem; align-items: center; }
     #today > .ev .bar { align-self: stretch; }
     #today > .empty { flex: 1; display: grid; place-items: center; }
@@ -238,6 +248,6 @@
   <div id="app"><div class="center muted">Loading…</div></div>
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
-  <script type="module" src="tv.js?v=39"></script>
+  <script type="module" src="tv.js?v=40"></script>
 </body>
 </html>

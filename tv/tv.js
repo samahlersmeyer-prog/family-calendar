@@ -370,11 +370,7 @@ function paint() {
       <div class="col">
         <h2><b>Today</b></h2>
         <div class="list" id="today">
-          ${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}
-          ${adventChip(today, (k) => kidColor(k, kidsOf()))}
-          ${lunchChip(today)}
-          ${countdownChips(today)}
-          ${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}
+          <div class="pills">${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}${adventChip(today, (k) => kidColor(k, kidsOf()))}${lunchChip(today)}${countdownChips(today)}${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}</div>
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
         </div>
       </div>
@@ -498,7 +494,8 @@ setInterval(slideshow, 15e3);
 function fit() {
   const today = $('#today'), up = $('#upcoming');
   if (today && today.scrollHeight > today.clientHeight) {
-    today.classList.add('dense'); // smaller cards first, then drop finished events, then the latest ones
+    today.classList.add('dense'); // smaller cards first, then tighter ones, then drop finished events, then the latest ones
+    if (today.scrollHeight > today.clientHeight) today.classList.add('tight');
     const done = [...today.querySelectorAll('.ev.done')];
     while (today.scrollHeight > today.clientHeight && done.length) done.shift().remove();
     let hidden = 0;
