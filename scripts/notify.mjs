@@ -45,8 +45,6 @@ const cals = space.calendars || old.calendars || [];
 const kids = space.kids || KIDS;
 const editors = new Set([...(space.editors || []), ...OWNERS].map((e) => e.toLowerCase()));
 const raw = await fs.all(spaceId, 'events');
-// Hand the events to the Google Calendar copy (next step) so it doesn't read the database a second time.
-if (process.env.FC_EVENTS_FILE) await writeFile(process.env.FC_EVENTS_FILE, JSON.stringify({ events: raw, calendars: cals }));
 let feeds = [];
 try { feeds = (await decryptJSON(await readFile('data/feeds-space.enc', 'utf8'), spaceId)).events || []; } catch {}
 const events = expandAll(raw, feeds).filter((e) => e.start && e.title);
