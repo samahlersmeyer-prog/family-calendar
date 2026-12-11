@@ -279,12 +279,12 @@ function dayWx(d) {
 }
 const dinner = (d) => S.items.find((i) => i.list === 'meal' && i.date === d)?.text || '';
 const dayExtras = (d) => { const wx = dayWx(d); return wx ? `<em class="dx"><i>${wx}</i></em>` : ''; };
-// School lunch pill for today; tomorrow's sits under Tomorrow in Coming Up (see lunchRow) so Today keeps room for events
+// School lunch pill for today; upcoming days get theirs from dayPills
 function lunchChip(today) {
   return LUNCH[today] ? `<span class="banner meal">${emo('1f374')}Lunch: ${esc(LUNCH[today])}</span>` : '';
 }
-const lunchRow = (d) => LUNCH[d] ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f374')}</span><span class="title">Lunch: ${esc(LUNCH[d])}</span></div>` : '';
-const mealRow = (d) => { const m = dinner(d); return m ? `<div class="row mealrow" style="--c:var(--line)"><span class="t">${emo('1f37d')}</span><span class="title">Dinner: ${esc(m)}</span></div>` : ''; };
+// Lunch + dinner as pills at the top of each Coming Up day, so they don't read like events
+const dayPills = (d) => { const p = (LUNCH[d] ? `<span class="banner meal">${emo('1f374')}Lunch: ${esc(LUNCH[d])}</span>` : '') + (dinner(d) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(d))}</span>` : ''); return p ? `<div class="pills">${p}</div>` : ''; };
 
 /* Countdowns ("Tom's Birthday · 145 days") for events marked "Count down" in the app */
 function countdownChips(today) {
@@ -349,12 +349,12 @@ function paint() {
   for (let i = 1; i <= COMING_UP_DAYS; i++) {
     const d = addDays(today, i);
     const evs = (idx[d] || []).filter((e) => !(isMaybe(e) && seen[e.title] > 1));
-    upcoming.push(`<section class="day"><h3>${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} <span>${md(d)}</span>${dayExtras(d)}</h3>
+    upcoming.push(`<section class="day"><h3>${i === 1 ? 'Tomorrow' : WEEKDAYS[dow(d)]} <span>${md(d)}</span>${dayExtras(d)}</h3>${dayPills(d)}
       ${evs.length ? evs.map((e) => {
         const c = calOf(e.cal);
         const place = shortPlace(e.location), wx = wxFor(e, true);
         return `<div class="row" style="--c:${esc(c.color)}"><span class="t">${e.allDay ? 'All day' : shortTime(e.start)}</span><span class="title">${kb(e)}${isMaybe(e) && !/^\s*maybe\b/i.test(e.title) ? 'Maybe: ' : ''}${esc(e.title)}${place ? ` <small>· ${esc(place)}</small>` : ''}</span>${wx ? `<span class="rwx">${esc(wx)}</span>` : ''}</div>`;
-      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}${i === 1 ? lunchRow(d) : ''}${mealRow(d)}
+      }).join('') : '<div class="row" style="--c:var(--line)"><span class="title muted">Nothing planned</span></div>'}
     </section>`);
   }
 
