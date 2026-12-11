@@ -1,6 +1,6 @@
 // Copies the family calendar into a Google Calendar so Alexa (Echo Show home screen, "Alexa, what's on
 // my calendar?") and anything else that reads Google Calendar can see it. Runs in the same GitHub Action
-// as the team-feed sync, every 30 minutes. One-way: change events in the family calendar app, not in Google.
+// as the team-feed sync, and right after each notifications run (every few minutes). One-way: change events in the family calendar app, not in Google.
 //
 // Secrets (Settings → Secrets and variables → Actions):
 //   GOOGLE_SA_KEY       the service account's JSON key (whole file contents)
@@ -125,13 +125,17 @@ if (!space) { console.log('No calendar id yet.'); process.exit(0); }
 const auth = await accessToken();
 TOKEN = auth.token;
 
-let cals = old.calendars || [];
-try {
+// When run right after the notifications job, reuse the events it already read (FC_EVENTS_FILE).
+let given = null;
+try { if (process.env.FC_EVENTS_FILE) given = JSON.parse(await readFile(process.env.FC_EVENTS_FILE, 'utf8')); } catch {}
+
+let cals = given?.calendars || old.calendars || [];
+if (!given) try {
   const r = await fetch(`${FS}/spaces/${space}?key=${API_KEY}`);
   if (r.ok) cals = docOf(await r.json()).calendars || cals;
 } catch {}
 
-const { events: raw } = await readEvents(space, TOKEN);
+const raw = given ? given.events : (await readEvents(space, TOKEN)).events;
 let feeds = [];
 try { feeds = (await decryptJSON(await readFile('data/feeds-space.enc', 'utf8'), space)).events || []; } catch { console.log('No team feeds file yet.'); }
 

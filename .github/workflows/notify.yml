@@ -43,6 +43,15 @@ jobs:
           CAL_PASSCODE: ${{ secrets.CAL_PASSCODE }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           FORCE_WEEKLY: ${{ inputs.force_weekly && '1' || '' }}
+          FC_EVENTS_FILE: ${{ runner.temp }}/fc-events.json
+      - name: Copy to Google Calendar (for Alexa / Echo Show)
+        continue-on-error: true
+        run: node scripts/sync-google.mjs
+        env:
+          CAL_PASSCODE: ${{ secrets.CAL_PASSCODE }}
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          FC_EVENTS_FILE: ${{ runner.temp }}/fc-events.json
       - name: Remember what was sent
         if: always() && hashFiles('notify-state.enc') != ''
         uses: actions/cache/save@v4

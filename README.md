@@ -43,7 +43,7 @@ For the weekly email, open Settings → Weekly email, list the addresses, and pa
 
 **Advent tree (December):** the kitchen display shows “🎄 Junie’s turn: open Dec 3” on Today. Tap it, and today’s kid opens their door: the ornament flies onto the tree and a joke pops up (tap for the answer). Turns go youngest to oldest — Josie, Louie, Junie, Theo, Max — five times through, and Max opens the star on Christmas. Missed a day? That door stays closed (dashed outline) until someone opens it. Tap any open door to see its joke again, or **Put it back** to take the ornament off and open it over. Ornaments and jokes are in `tv/advent.js`.
 
-**Alexa's own calendar (Google Calendar copy):** every 30 minutes the Action copies the calendar into a Google Calendar, which you link in the Alexa app so events show on the Echo's home screen and Alexa can answer “what's on the calendar?”. One-time setup:
+**Alexa's own calendar (Google Calendar copy):** right after each notifications run (every few minutes), the Action copies the calendar into a Google Calendar, which you link in the Alexa app so events show on the Echo's home screen and Alexa can answer “what's on the calendar?”. One-time setup:
 
 1. Google Calendar → **+ Other calendars → Create new calendar** named `Family Calendar (Echo)`. In its settings, copy the **Calendar ID**.
 2. [console.cloud.google.com](https://console.cloud.google.com) → project **family-calendar-513401** → **APIs & Services → Library** → enable **Google Calendar API**.
@@ -64,7 +64,7 @@ The copy is one-way: change events in this app, not in Google. To leave out the 
 | `data/calendar.enc` | Your events and calendars (encrypted) |
 | `data/feeds.enc` | Team feed events, written by the Action (encrypted) |
 | `scripts/sync-feeds.mjs` | Team feed sync (run by `.github/workflows/sync-feeds.yml`) |
-| `scripts/sync-google.mjs` | Copies the calendar into a Google Calendar for Alexa (same workflow) |
+| `scripts/sync-google.mjs` | Copies the calendar into a Google Calendar for Alexa (after each notifications run, and with the team feeds) |
 | `scripts/notify.mjs` | Reminders, change alerts, Sunday summary and weekly email (run by `.github/workflows/notify.yml`) |
 | `scripts/firestore.mjs` | Reads Firebase as the service account (used by `notify.mjs`) |
 | `tv/` | Kitchen display for the Echo Show |
