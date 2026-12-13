@@ -139,7 +139,7 @@ function listsCol() {
   const kidOrder = [...(S.cal.kids || KIDS), 'Mom', 'Dad'];
   const allChores = [...chores, ...doneToday].filter((i) => i.text !== YOU_PICK || !pickedFor(i)); // "You pick" turns into the picked chore
   const whos = [...new Set(allChores.map((i) => i.who || ''))].sort((a, b) => (a === '') - (b === '') || kidOrder.indexOf(a) - kidOrder.indexOf(b));
-  const chip = (i) => { const done = itemDone(i), undo = !done && String(i.by).startsWith('pick:'); return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(i.text)}">${choreIconImg(i.text, '../')}<span class="cw">${esc(i.text)}</span>${done ? '<b class="ck">✓</b>' : ''}${undo ? `<b class="undo" data-undo="${esc(i.id)}" title="Pick a different chore">↺</b>` : ''}</span>`; };
+  const chip = (i) => { const done = itemDone(i), undo = !done && String(i.by).startsWith('pick:'); return `<span class="chore ${done ? 'done' : ''}" data-item="${esc(i.id)}" title="${esc(i.text)}">${choreIconImg(i.text, '../')}<span class="cw">${esc(i.text)}</span>${done ? '<b class="ck">✓</b>' : ''}${undo ? `<b class="undo" data-undo="${esc(i.id)}" title="Change picks">↺</b>` : ''}</span>`; };
   // One row per kid: name, then a button per chore with its emoji and name.
   const kidCard = (w) => { const mine = allChores.filter((i) => (i.who || '') === w).sort((a, b) => (a.at || 0) - (b.at || 0));
     const left = mine.filter((i) => !itemDone(i)).length;
@@ -170,25 +170,31 @@ const pickList = () => { const seen = new Set(); return [...(S.cal.choreLib || C
 function pickCard() {
   const i = S.items.find((x) => x.id === S.pickFor);
   if (!i) return '';
-  const n = S.picked.length;
+  const n = S.picked.length, had = picksOf(i).length;
   return `<div class="pair"><div class="card pickcard"><h1>${esc(i.who ? i.who + ', which' : 'Which')} chores will you do?</h1>
-    <p class="muted">Tap as many as you need.</p>
-    <div class="chips picks">${pickList().map((c) => { const on = S.picked.includes(c); return `<span class="chore ${on ? 'on' : ''}" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span>${on ? '<b class="ck">✓</b>' : ''}</span>`; }).join('')}</div>
-    <button class="btn" id="pickAdd" ${n ? '' : 'disabled'}>${n ? `Add ${n} chore${n > 1 ? 's' : ''}` : 'Pick a chore'}</button>
+    <p class="muted">${had ? 'Tap a chore to take it off or put it on.' : 'Tap as many as you need.'}</p>
+    <div class="chips picks">${[...new Set([...pickList(), ...S.picked])].map((c) => { const on = S.picked.includes(c); return `<span class="chore ${on ? 'on' : ''}" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span>${on ? '<b class="ck">✓</b>' : ''}</span>`; }).join('')}</div>
+    <button class="btn" id="pickAdd" ${n || had ? '' : 'disabled'}>${!n ? (had ? 'Take them all off' : 'Pick a chore') : `${had ? 'Save' : 'Add'} ${n} chore${n > 1 ? 's' : ''}`}</button>
     <p><a href="#" id="pickCancel">Cancel</a></p></div></div>`;
 }
-// Each pick is its own chore on the kid's list, so each one checks off (and undoes) on its own.
+// Each pick is its own chore on the kid's list, so each one checks off on its own.
+// Saving again (from ↺) keeps what's still ticked, adds new ones and takes off the rest.
+const picksOf = (i) => S.items.filter((x) => x.by === pickKey(i));
 async function addPicks() {
   const i = S.items.find((x) => x.id === S.pickFor), chosen = S.picked;
   S.pickFor = null; S.picked = [];
   if (!i) return paint();
-  const items = chosen.map((c, n) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', who: i.who || '', text: c, done: false, by: pickKey(i), at: Date.now() + n }));
-  S.items = [...S.items, ...items]; paint();
-  try { for (const it of items) await cloud.putItem(S.space, it); } catch {}
+  const had = picksOf(i), drop = had.filter((x) => !chosen.includes(x.text)).map((x) => x.id);
+  const items = chosen.filter((c) => !had.some((x) => x.text === c)).map((c, n) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), list: 'todo', who: i.who || '', text: c, done: false, by: pickKey(i), at: Date.now() + n }));
+  S.items = [...S.items.filter((x) => !drop.includes(x.id)), ...items]; paint();
+  try { for (const id of drop) await cloud.delItem(S.space, id); for (const it of items) await cloud.putItem(S.space, it); } catch {}
 }
-async function undoPick(id) {
-  S.items = S.items.filter((x) => x.id !== id); paint();
-  try { await cloud.delItem(S.space, id); } catch {}
+// ↺ on any picked chore reopens that kid's picker with their picks ticked, so a pile of picks comes off in a couple of taps.
+function undoPick(id) {
+  const p = S.items.find((x) => x.id === id), ypId = p && String(p.by).split(':')[1];
+  const yp = S.items.find((x) => x.id === ypId);
+  if (!yp) return;
+  S.pickFor = yp.id; S.picked = picksOf(yp).map((x) => x.text); paint();
 }
 async function tick(id) {
   const i = S.items.find((x) => x.id === id);
