@@ -172,13 +172,14 @@ function pickCard() {
   if (!i) return '';
   const n = S.picked.length, had = picksOf(i).length;
   return `<div class="pair"><div class="card pickcard"><h1>${esc(i.who ? i.who + ', which' : 'Which')} chores will you do?</h1>
-    <p class="muted">${had ? 'Tap a chore to take it off or put it on.' : 'Tap as many as you need.'}</p>
+    <p class="muted">${had ? 'Tap a chore to take it off or put it on. ' : ''}Up to ${MAX_PICKS}.</p>
     <div class="chips picks">${[...new Set([...pickList(), ...S.picked])].map((c) => { const on = S.picked.includes(c); return `<span class="chore ${on ? 'on' : ''}" data-pick="${esc(c)}">${choreIconImg(c, '../')}<span class="cw">${esc(c)}</span>${on ? '<b class="ck">✓</b>' : ''}</span>`; }).join('')}</div>
-    <button class="btn" id="pickAdd" ${n || had ? '' : 'disabled'}>${!n ? (had ? 'Take them all off' : 'Pick a chore') : `${had ? 'Save' : 'Add'} ${n} chore${n > 1 ? 's' : ''}`}</button>
+    <button class="btn" id="pickAdd" ${(n || had) && n <= MAX_PICKS ? '' : 'disabled'}>${n > MAX_PICKS ? `Take off ${n - MAX_PICKS} more` : !n ? (had ? 'Take them all off' : 'Pick a chore') : `${had ? 'Save' : 'Add'} ${n} chore${n > 1 ? 's' : ''}`}</button>
     <p><a href="#" id="pickCancel">Cancel</a></p></div></div>`;
 }
 // Each pick is its own chore on the kid's list, so each one checks off on its own.
 // Saving again (from ↺) keeps what's still ticked, adds new ones and takes off the rest.
+const MAX_PICKS = 3;
 const picksOf = (i) => S.items.filter((x) => x.by === pickKey(i));
 async function addPicks() {
   const i = S.items.find((x) => x.id === S.pickFor), chosen = S.picked;
@@ -406,9 +407,9 @@ function paint() {
     ${S.pickFor ? pickCard() : ''}
   </div>`;
   document.querySelectorAll('[data-item]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); tick(el.dataset.item); }));
-  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); const c = el.dataset.pick; S.picked = S.picked.includes(c) ? S.picked.filter((x) => x !== c) : [...S.picked, c]; paint(); }));
+  document.querySelectorAll('[data-pick]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); const c = el.dataset.pick; S.picked = S.picked.includes(c) ? S.picked.filter((x) => x !== c) : S.picked.length < MAX_PICKS ? [...S.picked, c] : S.picked; paint(); }));
   const pa = $('#pickAdd');
-  if (pa) pa.onclick = (ev) => { ev.stopPropagation(); if (S.picked.length) addPicks(); };
+  if (pa) pa.onclick = (ev) => { ev.stopPropagation(); if (!pa.disabled) addPicks(); };
   document.querySelectorAll('[data-undo]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); undoPick(el.dataset.undo); }));
   const tb = $('#themeBtn');
   if (tb) tb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); store.set('theme', theme === 'light' ? 'dark' : theme === 'dark' ? null : 'light'); paint(); }; // Auto → Light → Dark → Auto
