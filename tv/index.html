@@ -289,6 +289,63 @@
     @media (prefers-reduced-motion: reduce) { .bdchip, .gift, .bd-title span, .bd-big span, .flame { animation: none; } }
     @media (max-aspect-ratio: 1/1) { .bd-big { font-size: 3.2rem; } .bd-title { font-size: 2.2rem; } }
 
+    /* Max's birthday (tv/max-bday.js) and Christmas (tv/christmas.js) reuse the #bday overlay */
+    .mxchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; cursor: pointer; background: linear-gradient(90deg, #0c2340, #e31937); box-shadow: 0 0.15rem 0.8rem rgba(227,25,55,.5); animation: bdpulse 1.6s ease-in-out infinite; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .xmchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; cursor: pointer; background: linear-gradient(90deg, #1f6b3a, #c8102e); box-shadow: 0 0.15rem 0.8rem rgba(200,16,46,.5); animation: bdpulse 1.6s ease-in-out infinite; }
+    #bday.mx { background: radial-gradient(120% 90% at 50% 0%, #1b3a6b 0%, #0c1a33 55%, #050b16 100%); }
+    #bday.mx::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: repeating-linear-gradient(90deg, #1d6b34 0 4rem, #22783b 4rem 8rem); z-index: 0; }
+    #bday.mx .bd-stage { z-index: 1; }
+    .ball { position: absolute; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border-radius: 50%; background: #fff; box-shadow: inset -0.35rem -0.35rem 0 rgba(0,0,0,.12), 0 0.3rem 0.8rem rgba(0,0,0,.4); }
+    .ball::before, .ball::after { content: ''; position: absolute; top: 12%; bottom: 12%; width: 40%; border: 0.18rem dashed #d22; border-radius: 50%; }
+    .ball::before { left: -18%; border-left: 0; border-top: 0; border-bottom: 0; }
+    .ball::after { right: -18%; border-right: 0; border-top: 0; border-bottom: 0; }
+    .ball.sm { position: relative; top: 0; width: 1.1rem; height: 1.1rem; margin: 0; }
+    .ball.sm::before, .ball.sm::after { border-width: 0.1rem; }
+    .mx-title { margin: 0; font-size: 3.2rem; font-weight: 900; letter-spacing: -0.02em; }
+    .mx-sub { margin: 0; font-size: 1.5rem; font-weight: 700; color: #cfdcf2; }
+    .mx-board { display: flex; gap: 2rem; font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; background: #111; border: 0.25rem solid #333; border-radius: 0.6rem; padding: 0.5rem 1.4rem; }
+    .mx-board i { display: inline-block; width: 1.1rem; height: 1.1rem; margin-left: 0.4rem; border-radius: 50%; background: #333; vertical-align: -0.1rem; }
+    .mx-board span:first-child i.on { background: #4ddc6a; box-shadow: 0 0 0.6rem #4ddc6a; }
+    .mx-board span:last-child i.on { background: #ff3b3b; box-shadow: 0 0 0.6rem #ff3b3b; }
+    .zone { position: relative; width: min(80vw, 40rem); height: 5rem; border-radius: 999px; background: rgba(255,255,255,.12); border: 0.2rem solid rgba(255,255,255,.35); }
+    .zone .win { position: absolute; top: 0; bottom: 0; background: rgba(77,220,106,.45); border: 0.2rem solid #4ddc6a; border-radius: 0.6rem; transition: left .3s, width .3s; }
+    .mx-call { margin: 0; font-size: 2.2rem; font-weight: 900; color: #fff36b; min-height: 2.6rem; }
+    .mx-call.pop { animation: mxpop .4s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes mxpop { from { transform: scale(.6); } }
+    .mx-btn { font: inherit; font-size: 2rem; font-weight: 900; border: 0; border-radius: 999px; background: #e31937; color: #fff; padding: 1rem 4rem; cursor: pointer; box-shadow: 0 0.5rem 0 #8c0f22, 0 0.8rem 1.6rem rgba(0,0,0,.4); }
+    .mx-btn:active { transform: translateY(0.4rem); box-shadow: 0 0.1rem 0 #8c0f22; }
+    .jumbo { background: #050505; border: 0.6rem solid #222; border-radius: 1rem; padding: 1rem 3rem; box-shadow: 0 0 3rem rgba(255,200,60,.25); }
+    .led { font-family: 'Courier New', monospace; font-weight: 900; font-size: 3rem; letter-spacing: 0.25em; color: #ffcf3d; text-shadow: 0 0 0.5rem #ff9a1f, 0 0 1.2rem #ff6a00; animation: ledblink 1.2s steps(2) infinite; }
+    .led.big { font-size: 6rem; color: #fff; text-shadow: 0 0 0.6rem #3db3ff, 0 0 1.6rem #3db3ff; animation-delay: .6s; }
+    @keyframes ledblink { 50% { opacity: .75; } }
+    .card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 1.2rem; background: #f6f1e4; color: #0c2340; border-radius: 0.8rem; border: 0.4rem solid #fff; padding: 0.9rem 1.4rem; box-shadow: 0 0.8rem 2rem rgba(0,0,0,.5); transform: rotate(-2deg); text-align: left; }
+    .card .num { grid-row: span 2; font-size: 4rem; font-weight: 900; color: #e31937; line-height: 1; }
+    .card b { display: block; font-size: 1.6rem; }
+    .card small { font-size: 1.1rem; font-weight: 700; color: #4a5a72; }
+    .card dl { display: flex; gap: 1.6rem; margin: 0; }
+    .card dt { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #4a5a72; }
+    .card dd { margin: 0; font-size: 1.3rem; font-weight: 900; }
+    #bday.xm { background: radial-gradient(120% 100% at 50% 0%, #17324d 0%, #0b1a2b 60%, #050c15 100%); }
+    .xm-title { margin: 0; font-size: 3.2rem; font-weight: 900; color: #fff; text-shadow: 0 0.3rem 0 #c8102e; }
+    .xm-sub { margin: 0; font-size: 1.5rem; font-weight: 800; color: #f2e6c9; min-height: 1.9rem; }
+    .xm-tree { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .xm-tree > img { width: 11rem; height: 11rem; filter: drop-shadow(0 0 1.5rem rgba(255,220,120,.35)); }
+    .xm-gifts { display: flex; gap: 1rem; margin-top: -2rem; align-items: flex-end; }
+    .xg { position: relative; width: 6.5rem; height: 6.5rem; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
+    .xg .xb { position: absolute; left: 0.4rem; right: 0.4rem; bottom: 1.6rem; height: 3.8rem; border-radius: 0.4rem; background: linear-gradient(90deg, transparent 42%, #f2c14e 42% 58%, transparent 58%), var(--c); box-shadow: inset 0 -0.6rem 0 rgba(0,0,0,.15); }
+    .xg .xl { position: absolute; left: 0; right: 0; bottom: 5.1rem; height: 1.3rem; z-index: 1; border-radius: 0.4rem; background: linear-gradient(90deg, transparent 42%, #f2c14e 42% 58%, transparent 58%), var(--c); filter: brightness(1.15); transition: transform .6s cubic-bezier(.3,1.4,.5,1), opacity .6s; }
+    .xg .xt { position: absolute; left: 0; right: 0; bottom: 0; font-size: 1.05rem; font-weight: 900; color: #fff; }
+    .xg.open .xl { transform: translateY(-5rem) rotate(-30deg); opacity: 0; }
+    .xg.open .xb { filter: grayscale(.5) brightness(.8); }
+    .xg.nope { animation: nope 0.4s; }
+    .xm-joke { background: #f7efe1; color: #1d2b24; border-radius: 1rem; padding: 0.9rem 1.4rem; max-width: 40rem; box-shadow: 0 0.6rem 1.6rem rgba(0,0,0,.4); }
+    .xm-joke .jq { font-size: 1.5rem; font-weight: 800; margin-top: 0.2rem; }
+    .xm-joke .ja { margin-top: 0.5rem; font: inherit; font-size: 1.2rem; font-weight: 800; border: 0; border-radius: 999px; background: #c8102e; color: #fff; padding: 0.45rem 1.3rem; cursor: pointer; }
+    .xm-joke .jans { margin-top: 0.5rem; font-size: 1.5rem; font-weight: 900; color: #1f6b3a; }
+    .xm-joke .verse { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 0.12rem solid #e0cfa9; font-size: 1.3rem; font-weight: 700; font-style: italic; color: #7a1c1c; }
+    .xm-joke .verse small { font-style: normal; color: #6b5a3e; }
+    @media (prefers-reduced-motion: reduce) { .mxchip, .xmchip, .led, .mx-call.pop { animation: none; } }
+
     /* Narrow / portrait screens: stack the two columns */
     @media (max-aspect-ratio: 1/1) {
       :root { font-size: clamp(12px, 2.6vw, 28px); }
@@ -302,6 +359,6 @@
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=44"></script>
+  <script type="module" src="tv.js?v=45"></script>
 </body>
 </html>
