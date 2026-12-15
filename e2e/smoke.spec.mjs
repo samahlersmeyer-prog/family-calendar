@@ -6,7 +6,7 @@ for (const path of ['/', '/tv/', '/privacy.html']) {
     const crashes = [];
     page.on('pageerror', (e) => crashes.push(e.message));
     await page.goto(path);
-    await page.waitForLoadState('networkidle').catch(() => {}); // live services may not answer locally; don't wait forever
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {}); // pages that keep polling never go idle
     await expect(page.locator('body')).toBeVisible();
     expect(crashes, 'uncaught errors').toEqual([]);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
