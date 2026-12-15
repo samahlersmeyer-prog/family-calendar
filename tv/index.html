@@ -286,6 +286,23 @@
     .crayons { display: flex; gap: 0.7rem; flex-wrap: wrap; justify-content: center; }
     .crayon { width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0.3rem solid rgba(255,255,255,.85); background: var(--c); cursor: pointer; box-shadow: 0 0.3rem 0.6rem rgba(0,0,0,.25); transition: transform .15s; }
     .crayon.on { transform: scale(1.25); border-color: #fff36b; }
+    /* Coloring book (tv/coloring.js) reuses the #bday overlay */
+    .cbchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; cursor: pointer; background: linear-gradient(90deg, #ff8a3d, #ff6eb4 50%, #3db3ff); box-shadow: 0 0.15rem 0.6rem rgba(255,110,180,.35); }
+    #bday.cb { background: #f6efe3; color: #2a2233; }
+    #bday.cb .bd-close { border-color: rgba(42,34,51,.25); background: #fff; color: #2a2233; }
+    #bday.cb .cb-back { right: auto; left: 1.4rem; }
+    .cb-body { justify-content: flex-start; padding-top: 4.5rem; overflow-y: auto; }
+    .cb-tabs { display: flex; gap: 0.8rem; }
+    .cb-tab { font: inherit; font-size: 1.6rem; font-weight: 900; border: 0.25rem solid var(--k); background: #fff; color: var(--k); border-radius: 999px; padding: 0.5rem 2rem; cursor: pointer; }
+    .cb-tab.on { background: var(--k); color: #fff; }
+    .cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.2rem; width: min(100%, 72rem); }
+    .cb-thumb { font: inherit; font-size: 1.15rem; font-weight: 800; color: #2a2233; background: #fff; border: 0; border-radius: 1rem; padding: 0.6rem 0.6rem 0.8rem; cursor: pointer; box-shadow: 0 0.3rem 0.9rem rgba(42,34,51,.14); display: flex; flex-direction: column; gap: 0.4rem; transition: transform .15s; }
+    .cb-thumb:active { transform: scale(0.96); }
+    .cb-mini { width: 100%; height: auto; border-radius: 0.6rem; pointer-events: none; }
+    #bday.cb .page { box-shadow: 0 0.6rem 1.6rem rgba(42,34,51,.18); }
+    #bday.cb .crayon { border-color: #fff; box-shadow: 0 0.2rem 0.5rem rgba(0,0,0,.25); }
+    #bday.cb .crayon.on { border-color: #2a2233; }
+    .cb-clear { font: inherit; font-size: 1.1rem; font-weight: 800; border: 0.15rem solid rgba(42,34,51,.25); background: #fff; color: #2a2233; border-radius: 999px; padding: 0 1.4rem; min-height: 3.6rem; cursor: pointer; }
     @media (prefers-reduced-motion: reduce) { .bdchip, .gift, .bd-title span, .bd-big span, .flame { animation: none; } }
     @media (max-aspect-ratio: 1/1) { .bd-big { font-size: 3.2rem; } .bd-title { font-size: 2.2rem; } }
 
@@ -359,6 +376,6 @@
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=45"></script>
+  <script type="module" src="tv.js?v=46"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@ import { adventChip, showAdvent } from './advent.js?v=2';
 import { LUNCH } from './lunch.js?v=1';
 import { birthdayChip, showBirthday } from './birthday.js?v=1';
 import { maxChip, showMaxBday } from './max-bday.js?v=1';
+import { coloringChip, showColoring } from './coloring.js?v=1';
 import { xmasChip, showXmas } from './christmas.js?v=1';
 import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=53';
 
@@ -380,7 +381,7 @@ function paint() {
       <div class="col">
         <h2><b>Today</b></h2>
         <div class="list" id="today">
-          <div class="pills">${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}${birthdayChip(today)}${maxChip(today)}${xmasChip(today)}${adventChip(today, (k) => kidColor(k, kidsOf()))}${lunchChip(today)}${countdownChips(today)}${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}</div>
+          <div class="pills">${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}${birthdayChip(today)}${maxChip(today)}${xmasChip(today)}${adventChip(today, (k) => kidColor(k, kidsOf()))}${lunchChip(today)}${coloringChip()}${countdownChips(today)}${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}</div>
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
         </div>
       </div>
@@ -424,6 +425,8 @@ function paint() {
   if (mb) mb.onclick = (ev) => { ev.stopPropagation(); adventClose = showMaxBday($('#bday'), todayWall(), () => { adventClose = null; paint(); }); };
   const xm = $('[data-xmas]');
   if (xm) xm.onclick = (ev) => { ev.stopPropagation(); adventClose = showXmas($('#bday'), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); }); };
+  const cb = $('[data-coloring]');
+  if (cb) cb.onclick = (ev) => { ev.stopPropagation(); adventClose = showColoring($('#bday'), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); }); };
   const ad = $('[data-advent]');
   if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };
   const si = $('#signin');
