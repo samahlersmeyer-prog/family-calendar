@@ -1,2 +1,5 @@
 node_modules/
 notify-state.enc
+# Playwright
+test-results/
+playwright-report/
