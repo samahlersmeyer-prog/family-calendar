@@ -282,7 +282,8 @@ const PAGES = {
 };
 
 const RAINBOW = 'linear-gradient(90deg,#ff4d4d,#ffa23d,#ffe03d,#4ddc6a,#3db3ff,#9b5cff)';
-const CRAYONS = ['#ff4d6d', '#ff6eb4', '#ffa23d', '#ffe03d', '#4ddc6a', '#1f9e4a', '#3db3ff', '#2f5bd8', '#aa5aff', '#8a5a3c', '#2a2233', '#ffffff', 'url(#cbrb)'];
+const CRAYONS = ['#e53935', '#ff4d6d', '#ff6eb4', '#ffc8dd', '#ffa23d', '#ffd2b3', '#e8b48c', '#ffe03d', '#e8b923', '#4ddc6a', '#1f9e4a', '#a7e3ff', '#3db3ff', '#2f5bd8',
+  '#aa5aff', '#8a5a3c', '#5c3a21', '#9e9e9e', '#d6d6d6', '#2a2233', '#ffffff', 'url(#cbrb)']; // red, pinks, orange, peach + tan skin, yellow, gold, greens, blues, purple, browns, grays, black, white, rainbow
 const svg = (inner, cls = 'page', label = '') =>
   `<svg class="${cls}" viewBox="0 0 400 300"${label ? ` aria-label="${label} coloring page"` : ' aria-hidden="true"'}><g stroke="#2a2233" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#fff">${inner}</g></svg>`;
 const saved = {}; // "Kid:i" → fills by shape index; lasts until the display reloads
