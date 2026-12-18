@@ -21,6 +21,10 @@ const OWNERS = ['sam.ahlersmeyer@gmail.com', 'samahlersmeyer@gmail.com'];
 const APP_URL = 'https://samahlersmeyer-prog.github.io/family-calendar/';
 const STATE_FILE = 'notify-state.enc'; // kept in the Actions cache, not committed
 const CHANGE_DAYS = 14;
+// Firestore's free plan allows 50,000 reads a day and one full look costs a read per event. Runs come every
+// 5 minutes, so reuse the last copy for a while instead of using up the whole family's allowance by evening.
+const REREAD_MS = 20 * 60e3;
+const STALE_MS = 24 * 3600e3; // if Firestore is refusing reads, keep going on the saved copy for up to a day
 if (!CAL_PASSCODE) { console.error('Missing CAL_PASSCODE secret.'); process.exit(1); }
 if (!GOOGLE_SA_KEY) { console.log('GOOGLE_SA_KEY not set — notifications need it. Skipping.'); process.exit(0); }
 
@@ -39,21 +43,32 @@ webpush.setVapidDetails('mailto:' + OWNERS[0], vapid.publicKey, vapid.privateKey
 const old = await decryptJSON(await readFile('data/calendar.enc', 'utf8'), CAL_PASSCODE);
 const spaceId = old.spaceId;
 if (!spaceId) { console.log('No calendar id yet.'); process.exit(0); }
-const fs = firestore(await accessToken(GOOGLE_SA_KEY));
-const space = (await fs.get(`spaces/${spaceId}`)) || {};
+let state = { sent: {}, snap: null, dead: [], weekly: '', cal: null };
+try { state = { ...state, ...(await decryptJSON(await readFile(STATE_FILE, 'utf8'), CAL_PASSCODE)) }; } catch {}
+const dead = new Set(state.dead);
+
+const readDb = async () => firestore(await accessToken(GOOGLE_SA_KEY));
+const calAge = state.cal ? Date.now() - state.cal.at : Infinity;
+if (calAge >= REREAD_MS || process.env.FORCE_WEEKLY === '1') {
+  try {
+    const fs = await readDb();
+    const space = (await fs.get(`spaces/${spaceId}`)) || {};
+    const raw = await fs.all(spaceId, 'events');
+    const subs = (await fs.all(spaceId, 'push')).filter((s) => s.sub?.endpoint);
+    state.cal = { at: Date.now(), space, raw, subs };
+    console.log(`Read ${raw.length} events from Firestore.`);
+  } catch (e) {
+    if (calAge > STALE_MS) throw e;
+    console.log(`⚠ ${e.message} — using the copy from ${Math.round(calAge / 60e3)} min ago.`);
+  }
+}
+const { space, raw, subs } = state.cal;
 const cals = space.calendars || old.calendars || [];
 const kids = space.kids || KIDS;
 const editors = new Set([...(space.editors || []), ...OWNERS].map((e) => e.toLowerCase()));
-const raw = await fs.all(spaceId, 'events');
 let feeds = [];
 try { feeds = (await decryptJSON(await readFile('data/feeds-space.enc', 'utf8'), spaceId)).events || []; } catch {}
 const events = expandAll(raw, feeds).filter((e) => e.start && e.title);
-const subs = (await fs.all(spaceId, 'push').catch((e) => { console.log('⚠ ' + e.message); return []; })).filter((s) => s.sub?.endpoint);
-const digest = await fs.get(`spaces/${spaceId}/private/digest`).catch(() => null);
-
-let state = { sent: {}, snap: null, dead: [], weekly: '' };
-try { state = { ...state, ...(await decryptJSON(await readFile(STATE_FILE, 'utf8'), CAL_PASSCODE)) }; } catch {}
-const dead = new Set(state.dead);
 
 /* ---------- helpers ---------- */
 const nowWall = utcToWall(new Date());
@@ -170,7 +185,13 @@ function weekAhead(who) {
     .sort((a, b) => a.start.localeCompare(b.start));
 }
 const isSundayEvening = dow(today) === 0 && nowWall.slice(11, 16) >= '18:00';
-if ((isSundayEvening && state.weekly !== today) || process.env.FORCE_WEEKLY === '1') {
+let weeklyDue = (isSundayEvening && state.weekly !== today) || process.env.FORCE_WEEKLY === '1';
+let digest = null; // holds the Gmail app password, so it's read only when needed and never saved
+if (weeklyDue) {
+  try { digest = await (await readDb()).get(`spaces/${spaceId}/private/digest`); }
+  catch (e) { weeklyDue = false; console.log(`⚠ ${e.message} — will try the week-ahead again next run.`); }
+}
+if (weeklyDue) {
   state.weekly = today;
   for (const s of subs) {
     if (s.weekly === false) continue;
