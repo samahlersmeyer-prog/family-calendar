@@ -32,3 +32,36 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
   await page.mouse.click(cx, cy);
   expect(await colored()).toBe(1);
 });
+
+test('photos: swipe and arrows flip, tap closes', async ({ page }) => {
+  await page.route('**/tv/tv.js*', async (route) => {
+    const res = await route.fetch();
+    route.fulfill({ response: res, body: (await res.text()) + '\nwindow.tvTest = { S, flip };' });
+  });
+  await page.goto('/tv/');
+  await page.waitForFunction(() => window.tvTest);
+  await page.evaluate(() => {
+    tvTest.S.photos = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, data: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'><text y='20'>${n}</text></svg>` }));
+    tvTest.flip(1);
+  });
+  const src = () => page.locator('#photos img').getAttribute('src'), { width, height } = page.viewportSize();
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (from, to) => {
+    const at = (x) => [{ x: width * x, y: height * 0.3 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+    for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 5) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const first = await src();
+  await swipe(0.7, 0.3);
+  await expect.poll(src).not.toBe(first);
+  const second = await src();
+  await swipe(0.3, 0.7);
+  await expect.poll(src).toBe(first);
+  await page.getByLabel('Next photo').tap();
+  await expect.poll(src).toBe(second);
+  await page.getByLabel('Previous photo').tap();
+  await expect.poll(src).toBe(first);
+  await page.touchscreen.tap(width / 2, height * 0.3);
+  await expect(page.locator('#photos')).toBeHidden();
+});
