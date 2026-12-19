@@ -48,13 +48,10 @@ const person = (x, base, s, hair = 'short', dress = false) => `<g transform="tra
   ${dress ? P('M-17 -106 Q0 -112 17 -106 L30 -42 L-30 -42 Z') : P('M-17 -106 Q0 -112 17 -106 L19 -52 L-19 -52 Z')}${C(0, -130, 22)}
   ${hair === 'short' ? P('M-22 -132 C-24 -160 24 -160 22 -132 C14 -146 -14 -146 -22 -132 Z') : P('M-23 -128 C-24 -160 24 -160 23 -128 C12 -148 -12 -148 -23 -128 Z')}
   ${DOT(-8, -130, 3)}${DOT(8, -130, 3)}${L('M-8 -120 Q0 -114 8 -120', 2)}</g>`;
-const FAMILY = (() => {
-  const fam = [[1, 'short'], [0.92, 'long', 1], [0.9, 'short'], [0.78, 'short'], [0.68, 'pony', 1], [0.6, 'short'], [0.53, 'long', 1]]; // Sam, Emily, Max, Theo, Junie, Louie, Josie
-  let x = 42;
-  const people = fam.map(([s, hair, dress], i) => { x += i ? 28 * (fam[i - 1][0] + s) + 1 : 28 * s; return person(x.toFixed(1), 268, s, hair, dress); }).join('');
-  return `${FRAME}${cloud(20, 100, 0.8)}${cloud(330, 110, 0.7)}${P('M2 262 Q200 250 398 262 V298 H2 Z')}${T(200, 50, 30, 'THE AHLERSMEYERS')}
-    ${people}${lab(22, 280, 0.34)}${lab(376, 280, 0.34, true)}${heart(200, 278, 0.6)}`;
-})();
+// group photo: the big four in back, the little three standing in the gaps, dogs on the ends
+const FAMILY = `${FRAME}${cloud(8, 96, 0.7)}${cloud(344, 96, 0.6)}${P('M2 196 Q200 180 398 196 V298 H2 Z')}${T(200, 36, 28, 'THE AHLERSMEYERS')}
+  ${[[86, 1.06, 'short'], [162, 1, 'long', 1], [238, 1, 'short'], [314, 0.94, 'short']].map(([x, s, hair, dress]) => person(x, 214, s, hair, dress)).join('')}
+  ${[[124, 0.92, 'pony', 1], [200, 0.86, 'short'], [276, 0.82, 'long', 1]].map(([x, s, hair, dress]) => person(x, 290, s, hair, dress)).join('')}${lab(46, 290, 0.72)}${lab(352, 290, 0.72, true)}`;
 const CAPYBARA = `${FRAME}${C(60, 55, 28)}${cloud(250, 60, 1)}${P('M2 240 Q200 226 398 240 V298 H2 Z')}${E(330, 276, 64, 14)}
   ${L('M372 262 V220 M384 262 V228 M360 262 V230', 3)}${E(372, 216, 5, 13)}${E(384, 224, 5, 13)}${E(360, 226, 5, 13)}${flower(36, 246, 9)}${flower(70, 262, 7)}
   ${R(98, 210, 26, 60, 10)}${R(140, 218, 26, 54, 10)}${R(212, 218, 26, 54, 10)}${R(250, 210, 26, 60, 10)}${E(180, 188, 110, 58)}
@@ -103,8 +100,79 @@ const ANGEL = `${FRAME}${star(50, 50, 18)}${star(350, 60, 16)}${star(60, 240, 12
   ${star(200, 210, 16)}${C(200, 98, 24)}${P('M176 96 C176 66 224 66 224 96 C212 80 188 80 176 96 Z')}${E(200, 58, 32, 8)}
   ${DOT(191, 100, 3)}${DOT(209, 100, 3)}${L('M192 110 Q200 116 208 110', 2)}${C(180, 194, 7)}${C(220, 194, 7)}`;
 const XMAS_DOGS = `${FRAME}${[[360, 100, 12], [40, 110, 10], [200, 110, 9]].map(([x, y, r]) => flake(x, y, r)).join('')}${SNOWY(262)}${T(200, 50, 30, 'MERRY CHRISTMAS')}${lab(110, 270, 1.05, 'hat')}${lab(292, 270, 1, 'hat')}${present(178, 246, 44, 26)}`;
+const GRASS = P('M2 262 Q200 248 398 262 V298 H2 Z');
+const SEA = P('M2 232 q25 -16 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t46 0 V298 H2 Z');
+const wheel = (x, y, r) => C(x, y, r) + C(x, y, (r * 0.45).toFixed(1));
+const FAMILY_PAGES = [['Mom & Dad', `${FRAME}${cloud(20, 80, 0.9)}${cloud(315, 80, 0.8)}${GRASS}${person(140, 284, 1.55)}${person(258, 284, 1.45, 'long', true)}${heart(200, 50, 1.5)}${heart(50, 180, 1.2)}${heart(348, 180, 1.2)}`],
+  ['The boys', `${FRAME}${GRASS}${[[78, 1.55, '17'], [204, 1.45, '12'], [324, 1.3, '9']].map(([x, s, n]) => person(x, 286, s) + T(x, 286 - 70 * s, 34, n)).join('')}${ball(141, 62, 17)}${ball(264, 72, 17)}`],
+  ['The girls', `${FRAME}${C(48, 50, 30)}${cloud(310, 70, 0.9)}${GRASS}${person(140, 284, 1.45, 'pony', true)}${person(262, 284, 1.3, 'long', true)}${flower(48, 215, 20)}${flower(352, 215, 20)}${heart(212, 40, 1.1)}`]];
+const MORE = {
+  Josie: [
+    ['Mermaid', `${FRAME}${P('M150 92 C142 20 258 20 250 92 C256 130 272 150 262 182 L138 182 C128 150 144 130 150 92 Z')}
+      ${P('M172 128 C140 140 122 160 112 186 L128 194 C140 176 156 164 176 160 Z')}${P('M228 128 C260 140 278 130 290 100 L306 108 C296 150 262 170 224 160 Z')}
+      ${P('M170 124 Q200 114 230 124 L226 176 L174 176 Z')}${P('M166 170 Q200 186 234 170 C248 220 230 258 190 262 C160 264 140 258 124 246 L134 228 C160 240 180 226 166 170 Z')}
+      ${P('M132 240 C112 214 84 208 58 218 C74 230 78 240 74 252 C70 266 78 278 92 284 C100 264 114 252 132 240 Z')}
+      ${L('M172 196 q14 12 28 0 q14 12 34 -2 M174 222 q14 12 28 0 q12 10 26 0', 2)}${C(200, 84, 34)}${P('M166 82 C164 34 236 34 234 82 C222 60 178 60 166 82 Z')}
+      ${DOT(188, 86, 4)}${DOT(212, 86, 4)}${L('M190 100 Q200 108 210 100', 2)}${star(298, 88, 20)}${star(200, 40, 13)}
+      ${P('M300 220 C320 196 350 196 362 220 L384 204 V238 L362 222 C350 246 320 246 300 220 Z')}${DOT(318, 216, 3)}${C(60, 60, 18)}${C(94, 96, 11)}${C(52, 120, 13)}${C(348, 150, 14)}${C(340, 50, 12)}`],
+    ['Fairy', `${FRAME}${star(50, 55, 22)}${star(350, 60, 18)}${star(345, 225, 16)}${GRASS}
+      ${P('M190 130 C150 40 60 40 66 110 C70 160 140 170 190 160 Z')}${P('M210 130 C250 40 340 40 334 110 C330 160 260 170 210 160 Z')}${P('M190 156 C130 160 90 200 120 232 C150 244 184 200 194 170 Z')}${P('M210 156 C270 160 310 200 280 232 C250 244 216 200 206 170 Z')}
+      ${C(112, 108, 18)}${C(288, 108, 18)}${person(200, 280, 1.5, 'long', true)}${L('M234 202 L306 170', 5)}${star(314, 166, 22)}${flower(50, 240, 14)}`],
+    ['Rainbow', `${FRAME}${[190, 160, 130, 100, 70, 40].map((r) => P(`M${200 - r} 226 A${r} ${r} 0 0 1 ${200 + r} 226 Z`)).join('')}${GRASS}
+      ${cloud(14, 246, 1.5)}${cloud(282, 246, 1.5)}${C(46, 46, 26)}${heart(352, 52, 1.5)}${flower(160, 278, 10)}${flower(240, 278, 10)}`],
+    ['Bunny', `${FRAME}${C(346, 52, 28)}${GRASS}${P('M172 100 C140 60 138 10 160 10 C184 10 194 60 192 96 Z')}${P('M228 100 C260 60 262 10 240 10 C216 10 206 60 208 96 Z')}${P('M174 88 C156 60 152 26 162 26 C174 26 182 60 184 88 Z')}${P('M226 88 C244 60 248 26 238 26 C226 26 218 60 216 88 Z')}
+      ${C(272, 244, 20)}${E(200, 222, 68, 62)}${E(200, 230, 40, 44)}${E(162, 280, 30, 13)}${E(238, 280, 30, 13)}${C(200, 128, 52)}${E(186, 148, 18, 14)}${E(214, 148, 18, 14)}${E(200, 136, 9, 6)}${R(192, 160, 16, 15, 3)}${L('M200 160 V174', 2)}
+      ${DOT(180, 116, 6)}${DOT(220, 116, 6)}${L('M168 148 L132 142 M168 154 L134 160 M232 148 L268 142 M232 154 L266 160', 2)}
+      ${P('M62 190 C92 186 100 206 88 226 L60 280 L40 222 C34 204 42 192 62 190 Z')}${P('M62 192 C40 176 42 156 48 148 C58 158 62 168 64 178 C70 164 80 156 92 154 C92 172 82 186 62 192 Z')}${L('M44 220 L62 224 M84 232 L68 236 M52 246 L62 248', 2)}`],
+    ['Teddy bear', `${FRAME}${heart(54, 60, 1.5)}${heart(346, 60, 1.5)}${star(50, 220, 18)}${star(350, 220, 18)}${C(144, 52, 28)}${C(256, 52, 28)}${C(144, 52, 15)}${C(256, 52, 15)}
+      ${E(112, 190, 24, 40, 35)}${E(288, 190, 24, 40, -35)}${E(200, 214, 76, 68)}${E(200, 220, 46, 46)}${C(130, 258, 32)}${C(270, 258, 32)}${C(130, 258, 16)}${C(270, 258, 16)}${E(200, 94, 70, 60)}${E(200, 116, 30, 24)}${E(200, 106, 11, 8)}
+      ${DOT(172, 86, 6)}${DOT(228, 86, 6)}${L('M200 114 V122 M186 124 Q200 136 214 124', 2)}${P('M200 162 L162 142 L162 182 Z')}${P('M200 162 L238 142 L238 182 Z')}${C(200, 162, 10)}${heart(200, 224, 1.2)}`],
+    ['Ladybug', `${FRAME}${C(48, 48, 28)}${cloud(300, 66, 1)}${GRASS}${L('M116 206 L88 258 M176 206 V262 M262 206 L288 258', 6)}${C(308, 170, 48)}${L('M322 126 Q330 92 350 94 M296 124 Q292 92 274 92', 4)}${C(352, 94, 9)}${C(272, 92, 9)}
+      ${P('M60 218 C60 84 290 84 290 218 Z')}${L('M176 118 V218', 3)}${C(120, 158, 19)}${C(104, 200, 14)}${C(152, 196, 14)}${C(226, 148, 19)}${C(206, 196, 14)}${C(256, 194, 14)}${C(294, 162, 11)}${C(328, 162, 11)}${DOT(296, 164, 5)}${DOT(326, 164, 5)}${L('M298 186 Q312 200 328 186', 3)}${flower(48, 240, 13)}`],
+  ],
+  Junie: [
+    ['BFFs', `${FRAME}${T(200, 44, 38, 'BFFS')}${heart(60, 36, 1.1)}${heart(340, 36, 1.1)}${GRASS}${person(76, 286, 1.35, 'long', true)}${person(200, 286, 1.35, 'pony', true)}${person(324, 286, 1.35, 'long', true)}${heart(138, 160, 1)}${heart(264, 190, 1)}`],
+    ['Horse', `${FRAME}${C(50, 50, 28)}${cloud(300, 60, 1)}${GRASS}${P('M190 70 C250 70 300 140 316 264 L150 264 C164 220 166 190 156 160 Z')}
+      ${P('M166 46 L176 10 L196 48 Z')}${P('M196 50 C206 60 204 100 190 128 C176 152 150 172 130 202 C116 222 82 218 78 192 C76 172 96 152 108 128 C118 98 130 54 166 46 Z')}
+      ${P('M186 40 C240 30 310 110 336 220 C316 216 306 206 300 194 C296 206 286 206 278 196 C276 168 262 160 256 142 C246 146 238 138 236 124 C224 112 206 80 186 72 Z')}${P('M186 40 C160 34 146 60 150 90 C162 84 178 74 186 60 Z')}
+      ${P('M78 192 C76 178 88 162 98 150 L138 190 L130 202 C116 222 82 218 78 192 Z')}${DOT(152, 108, 6)}${DOT(94, 190, 4)}${L('M92 206 Q104 208 112 200', 2)}${flower(56, 246, 14)}${flower(366, 246, 12)}`],
+    ['Dolphin', `${FRAME}${C(52, 50, 30)}${cloud(290, 60, 1)}${P('M196 84 C204 52 226 38 250 36 C242 58 246 78 258 96 Z')}${P('M96 168 C110 108 180 72 240 88 C300 104 326 156 326 206 C352 206 370 220 372 238 C350 234 334 234 320 244 C304 236 286 236 268 244 C272 224 288 210 306 206 C300 172 270 152 236 150 C190 150 160 178 112 186 C92 190 64 188 56 178 C64 170 82 170 96 168 Z')}
+      ${P('M112 186 C160 178 190 150 236 150 C206 138 150 140 98 168 Z')}${P('M186 154 C180 182 166 198 146 204 C142 182 150 164 162 152 Z')}${DOT(130, 144, 5)}${SEA}${star(60, 268, 18)}${P('M150 270 C166 254 190 254 200 270 L218 258 V284 L200 272 C190 286 166 286 150 270 Z')}${C(260, 270, 10)}${C(290, 262, 7)}${C(340, 272, 12)}`],
+    ['Ferris wheel', `${FRAME}${GRASS}${P('M200 138 L130 278 L148 278 L200 176 L252 278 L270 278 Z')}${C(200, 134, 100)}${C(200, 134, 84)}${L([0, 45, 90, 135].map((a) => { const r = a * Math.PI / 180, x = 100 * Math.cos(r), y = 100 * Math.sin(r); return `M${(200 - x).toFixed(1)} ${(134 - y).toFixed(1)} L${(200 + x).toFixed(1)} ${(134 + y).toFixed(1)}`; }).join(' '), 3)}${star(200, 134, 26)}
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const x = 200 + 100 * Math.cos(a * Math.PI / 180), y = 134 + 100 * Math.sin(a * Math.PI / 180); return P(`M${(x - 19).toFixed(1)} ${y.toFixed(1)} h38 l-5 22 h-28 Z`) + P(`M${(x - 22).toFixed(1)} ${(y - 2).toFixed(1)} q22 -30 44 0 Z`); }).join('')}
+      ${P('M22 276 V222 H74 V276 Z')}${P('M14 224 L48 190 L82 224 Z')}${P('M326 276 V222 H378 V276 Z')}${P('M318 224 L352 190 L386 224 Z')}`],
+    ['Penguin', `${FRAME}${SNOW}${SNOWY(250)}${P('M132 150 C104 170 92 206 100 232 C122 226 138 206 144 186 Z')}${P('M268 150 C296 170 308 206 300 232 C278 226 262 206 256 186 Z')}${P('M200 34 C256 34 274 100 274 170 C274 240 246 272 200 272 C154 272 126 240 126 170 C126 100 144 34 200 34 Z')}
+      ${P('M200 142 C244 142 254 180 250 214 C246 250 226 262 200 262 C174 262 154 250 150 214 C146 180 156 142 200 142 Z')}${E(178, 94, 25, 30)}${E(222, 94, 25, 30)}${P('M182 108 L218 108 L200 130 Z')}${DOT(182, 92, 6)}${DOT(218, 92, 6)}${E(166, 274, 30, 13)}${E(234, 274, 30, 13)}
+      ${P('M138 130 Q200 156 262 130 L266 148 Q200 174 134 148 Z')}${P('M222 156 L246 150 L256 204 L232 210 Z')}`],
+    ['Giraffe', `${FRAME}${C(50, 50, 28)}${cloud(90, 100, 1)}${GRASS}${R(128, 200, 20, 82, 7)}${R(160, 206, 20, 76, 7)}${R(214, 206, 20, 76, 7)}${R(244, 200, 20, 82, 7)}${L('M118 178 Q98 196 106 220', 3)}${E(106, 226, 6, 11)}
+      ${P('M120 180 C126 154 180 156 212 152 C238 140 244 100 250 62 L286 66 C286 120 284 170 270 208 C236 226 160 226 130 214 C120 206 118 194 120 180 Z')}${L('M260 34 V14 M280 34 V14', 4)}${C(260, 12, 7)}${C(280, 12, 7)}${P('M246 46 L218 36 L238 62 Z')}
+      ${P('M242 54 C242 28 290 24 298 46 C318 48 334 58 332 72 C330 88 296 90 270 84 C252 82 242 72 242 54 Z')}${DOT(276, 50, 5)}${DOT(320, 62, 3)}${L('M300 76 Q314 80 324 74', 2)}
+      ${[[150, 186, 14], [186, 178, 15], [222, 192, 14], [172, 206, 9], [254, 176, 12], [248, 140, 10], [270, 118, 10], [262, 92, 8]].map(([x, y, r]) => C(x, y, r)).join('')}${R(336, 170, 18, 96, 5)}${C(345, 140, 42)}`],
+    ['Piggy', `${FRAME}${C(346, 52, 28)}${cloud(30, 70, 1)}${P('M2 240 Q200 226 398 240 V298 H2 Z')}${E(200, 274, 160, 20)}${L('M302 160 q24 -14 18 8 q-12 16 -16 -4 q8 -16 30 -10', 4)}${R(120, 218, 30, 50, 9)}${R(164, 226, 28, 46, 9)}${R(222, 226, 28, 46, 9)}${R(264, 218, 30, 50, 9)}${E(212, 168, 96, 68)}
+      ${P('M92 92 L80 54 L124 72 Z')}${P('M168 92 L182 54 L138 72 Z')}${C(130, 126, 58)}${E(130, 142, 28, 20)}${E(120, 142, 5, 8)}${E(140, 142, 5, 8)}${DOT(108, 112, 6)}${DOT(152, 112, 6)}${L('M114 170 Q130 180 146 170', 3)}${E(236, 160, 24, 18)}${E(270, 190, 14, 11)}`],
+  ],
+  Louie: [
+    ['T. rex', `${FRAME}${C(50, 50, 28)}${P('M14 262 L92 120 L122 120 L196 262 Z')}${P('M92 120 L122 120 L136 146 L118 138 L106 152 L94 138 L80 144 Z')}${GRASS}
+      ${P('M206 64 C206 34 250 26 290 34 C326 40 340 60 334 82 L270 92 L326 100 C322 118 292 122 268 120 C270 150 286 170 284 206 C282 240 254 256 216 254 C170 254 130 256 64 232 C120 226 160 206 176 170 C188 140 206 120 206 64 Z')}
+      ${P('M278 162 C286 178 284 196 282 206 C280 232 262 244 240 248 C254 214 258 188 250 162 Z')}${P('M176 214 C170 190 220 180 230 212 C234 236 220 250 222 268 L248 270 L248 282 L190 282 L194 250 C184 240 178 228 176 214 Z')}
+      ${P('M250 152 C270 150 286 154 300 146 L306 156 C292 170 268 172 250 170 Z')}${P('M276 92 l6 10 l8 -11 l7 10 l8 -12 l6 9 l7 -11 Z')}${C(250, 58, 10)}${DOT(252, 58, 5)}${DOT(318, 60, 3)}${C(206, 132, 8)}${C(190, 166, 8)}${C(160, 200, 8)}${C(126, 220, 7)}`],
+    ['Rocket', `${FRAME}${star(50, 50, 20)}${star(345, 110, 16)}${star(70, 170, 14)}${star(110, 100, 10)}${C(326, 222, 44)}${C(312, 208, 10)}${C(342, 234, 12)}${C(334, 196, 6)}${C(60, 246, 24)}${E(60, 246, 46, 9, -15)}
+      ${P('M172 226 C150 250 176 264 200 294 C224 264 250 250 228 226 Z')}${P('M186 226 C176 246 190 252 200 274 C210 252 224 246 214 226 Z')}${P('M150 148 C116 170 108 204 112 236 L158 212 Z')}${P('M250 148 C284 170 292 204 288 236 L242 212 Z')}
+      ${P('M200 12 C244 46 262 130 242 214 L158 214 C138 130 156 46 200 12 Z')}${P('M200 12 C218 26 232 48 240 76 L160 76 C168 48 182 26 200 12 Z')}${C(200, 116, 28)}${C(200, 116, 18)}${P('M156 180 H246 L242 214 L158 214 Z')}${R(164, 212, 72, 16, 4)}`],
+    ['Fire truck', `${FRAME}${C(48, 48, 26)}${cloud(290, 56, 0.9)}${P('M2 244 H398 V298 H2 Z')}${R(30, 92, 226, 20, 4)}${L('M58 92 V112 M88 92 V112 M118 92 V112 M148 92 V112 M178 92 V112 M208 92 V112', 4)}${R(26, 122, 230, 108, 6)}${P('M260 230 V106 H324 L366 160 V230 Z')}${P('M276 120 H316 L344 160 H276 Z')}${R(280, 88, 34, 18, 6)}
+      ${R(40, 136, 54, 44, 4)}${R(104, 136, 54, 44, 4)}${R(168, 136, 74, 44, 4)}${C(205, 158, 16)}${C(205, 158, 6)}${R(26, 190, 340, 14, 0)}${R(352, 206, 22, 18, 3)}${wheel(90, 236, 32)}${wheel(304, 236, 32)}${T(68, 168, 24, '9')}`],
+    ['Digger', `${FRAME}${C(48, 48, 26)}${P('M2 250 H398 V298 H2 Z')}${P('M262 250 C280 206 310 190 332 200 C360 196 380 226 388 250 Z')}${P('M176 148 L244 44 L262 56 L206 168 Z')}${P('M240 42 C256 30 272 40 272 54 L322 138 L304 148 L246 66 Z')}${P('M296 134 L338 130 C350 160 336 186 306 190 L300 178 L290 182 L288 168 L278 170 Z')}
+      ${P('M44 190 V136 H112 V80 H180 L198 190 Z')}${P('M124 92 H170 L180 140 H124 Z')}${R(54, 150, 46, 26, 4)}${R(30, 196, 196, 58, 29)}${C(62, 225, 18)}${C(106, 225, 14)}${C(150, 225, 14)}${C(194, 225, 18)}${C(254, 52, 8)}`],
+    ['Robot', `${FRAME}${star(52, 56, 20)}${star(348, 56, 20)}${E(200, 284, 110, 10)}${L('M200 44 V22', 4)}${C(200, 18, 11)}${C(130, 80, 14)}${C(270, 80, 14)}${R(136, 42, 128, 78, 16)}${C(172, 76, 18)}${C(228, 76, 18)}${DOT(172, 76, 8)}${DOT(228, 76, 8)}${R(172, 100, 56, 12, 4)}${L('M186 100 V112 M200 100 V112 M214 100 V112', 2)}${R(184, 120, 32, 14, 2)}
+      ${R(82, 142, 44, 22, 10)}${R(274, 142, 44, 22, 10)}${R(72, 150, 24, 64, 10)}${R(304, 150, 24, 64, 10)}${C(84, 222, 18)}${C(316, 222, 18)}${R(122, 134, 156, 100, 12)}${R(140, 150, 70, 46, 6)}${L('M148 178 l12 0 l8 -16 l10 24 l8 -12 l14 0', 3)}${C(236, 162, 11)}${C(260, 162, 11)}${C(236, 188, 11)}${C(260, 188, 11)}${R(140, 206, 120, 16, 5)}${R(146, 234, 32, 34, 4)}${R(222, 234, 32, 34, 4)}${R(132, 260, 56, 24, 10)}${R(212, 260, 56, 24, 10)}`],
+    ['Train', `${FRAME}${C(350, 46, 24)}${C(96, 54, 16)}${C(64, 40, 20)}${C(28, 30, 16)}${P('M2 262 H398 V298 H2 Z')}${L('M2 266 H398', 5)}${P('M94 124 L88 82 H132 L126 124 Z')}${R(80, 72, 60, 14, 4)}${C(176, 118, 18)}${R(56, 122, 156, 82, 22)}${P('M208 204 V76 H318 V204 Z')}${R(196, 60, 134, 20, 6)}${R(226, 96, 32, 46, 4)}${R(270, 96, 32, 46, 4)}${R(48, 200, 276, 26, 4)}${P('M50 212 L14 258 H66 V212 Z')}${C(52, 160, 17)}${R(92, 122, 14, 80, 0)}${R(150, 122, 14, 80, 0)}${wheel(98, 236, 25)}${wheel(156, 236, 25)}${wheel(258, 226, 36)}${L('M98 236 H258', 5)}${R(324, 206, 22, 10, 2)}${P('M344 148 H394 V226 H344 Z')}${C(368, 240, 20)}`],
+    ['Shark', `${FRAME}${P('M2 44 q25 -16 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t46 0 V16 Q398 2 384 2 H16 Q2 2 2 16 Z')}${P('M176 102 C184 70 206 52 234 48 C228 74 234 92 248 108 Z')}${P('M320 150 C340 128 358 96 386 84 C378 116 376 140 388 190 C362 182 340 172 322 166 Z')}
+      ${P('M22 150 C60 96 150 84 220 98 C270 108 304 132 330 152 C300 188 230 214 160 210 C120 208 92 202 74 190 L96 170 L52 168 C38 164 28 158 22 150 Z')}${P('M96 170 C170 186 260 180 330 152 C300 188 230 214 160 210 C120 208 92 202 74 190 Z')}${P('M172 178 C170 212 184 238 212 248 C214 222 216 200 222 180 Z')}
+      ${P('M54 168 l8 11 l7 -10 l8 11 l7 -10 l8 2 l-8 -4 Z')}${C(92, 136, 9)}${DOT(92, 136, 4)}${L('M140 130 Q132 148 140 166 M154 128 Q146 148 154 168 M168 128 Q160 148 168 168', 3)}${P('M2 278 Q100 262 200 278 T398 272 V298 H2 Z')}${C(40, 110, 9)}${C(26, 86, 6)}${P('M270 244 C286 226 310 226 322 244 L342 232 V258 L322 246 C310 262 286 262 270 244 Z')}${DOT(284, 240, 3)}${P('M60 284 C40 260 72 246 58 222 C88 240 66 262 84 284 Z')}`],
+  ],
+};
 const xmas = (name, special) => [['Christmas tree', TREE], ['Nativity', NATIVITY], ['Santa', SANTA], ['Snowman', snowman()], ['Reindeer', REINDEER],
-  ['Gingerbread', GINGER], ['My stocking', stocking(name)], special, ['Our family', FAMILY], ['Capybara', CAPYBARA]];
+  ['Gingerbread', GINGER], ['My stocking', stocking(name)], special, ['Our family', FAMILY], ...FAMILY_PAGES, ['Capybara', CAPYBARA]];
 
 /* ---------- the pages ---------- */
 const UNICORN = `${FRAME}${C(58, 58, 30)}${P('M2 250 Q110 205 220 245 T398 235 V298 H2 Z')}
@@ -120,6 +188,7 @@ const UNICORN = `${FRAME}${C(58, 58, 30)}${P('M2 250 Q110 205 220 245 T398 235 V
 const PAGES = {
   Josie: [
     ...xmas('Josie', ['Angel', ANGEL]),
+    ...MORE.Josie,
     ['Unicorn', UNICORN],
     ['Unicorn princess', `${FRAME}${star(60, 60, 24)}${star(345, 245, 20)}${star(345, 55, 14)}${heart(65, 230, 1.3)}
       ${P('M195 170 L270 170 L295 298 L178 298 Z')}
@@ -168,6 +237,7 @@ const PAGES = {
   ],
   Junie: [
     ...xmas('Junie', ['Christmas pups', XMAS_DOGS]),
+    ...MORE.Junie,
     ['Bruce & Willow', `${FRAME}${C(345, 55, 28)}${cloud(25, 70, 1)}${P('M2 262 Q200 250 398 262 V298 H2 Z')}
       ${heart(200, 80, 1.3)}${heart(160, 50, 0.6)}${heart(240, 50, 0.6)}${lab(115, 264, 1.1)}${lab(288, 264, 1.05, true)}
       ${T(115, 292, 22, 'BRUCE')}${T(288, 292, 22, 'WILLOW')}`],
@@ -223,6 +293,7 @@ const PAGES = {
   ],
   Louie: [
     ...xmas('Louie', ['Snowman slugger', snowman(true)]),
+    ...MORE.Louie,
     ['Race car', `${FRAME}${cloud(250, 60, 1)}${cloud(320, 110, 0.7)}${L('M50 150 V36')}
       ${Array.from({ length: 12 }, (_, i) => { const x = 52 + (i % 4) * 14, y = 36 + Math.floor(i / 4) * 14; return (i + Math.floor(i / 4)) % 2 ? `<rect x="${x}" y="${y}" width="14" height="14" fill="#2a2233" stroke-width="2"/>` : R(x, y, 14, 14, 0); }).join('')}
       ${P('M2 240 H398 V298 H2 Z')}${L('M20 272 H70 M110 272 H160 M200 272 H250 M290 272 H340', 5)}
@@ -290,12 +361,40 @@ const saved = {}; // "Kid:i" → fills by shape index; lasts until the display r
 
 export const coloringChip = () => '<button class="banner cbchip" data-coloring>🖍️ Coloring</button>';
 
+// Pinch or +/− to zoom a page (up to 4×), drag to move around while zoomed. Works on the viewBox, so lines stay sharp.
+function zoomable(pic) {
+  let x = 0, y = 0, w = 400, moved = 0;
+  const pts = new Map();
+  // scale by f, keeping the drawing under screen point (cx, cy) in place, then slide by (dx, dy) screen px
+  const move = (f, cx, cy, dx = 0, dy = 0) => {
+    const b = pic.getBoundingClientRect(), fx = (cx - b.left) / b.width, fy = (cy - b.top) / b.height, nw = Math.min(400, Math.max(100, w * f));
+    const keep = (v, max) => Math.min(max, Math.max(0, v));
+    x = keep(x + fx * (w - nw) - (dx / b.width) * nw, 400 - nw); y = keep(y + fy * (w - nw) * 0.75 - (dy / b.height) * nw * 0.75, 300 - nw * 0.75); w = nw;
+    pic.setAttribute('viewBox', `${x} ${y} ${w} ${w * 0.75}`);
+  };
+  pic.onpointerdown = (e) => { if (!pts.size) moved = 0; pts.set(e.pointerId, [e.clientX, e.clientY]); };
+  pic.onpointermove = (e) => {
+    const old = pts.get(e.pointerId);
+    if (!old) return;
+    const now = [e.clientX, e.clientY], dx = now[0] - old[0], dy = now[1] - old[1];
+    const other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
+    pts.set(e.pointerId, now);
+    if (other) {
+      const dist = (p) => Math.hypot(p[0] - other[0], p[1] - other[1]) || 1;
+      moved = 99; move(dist(old) / dist(now), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2, dx / 2, dy / 2);
+    } else if (w < 400 && (moved += Math.hypot(dx, dy)) > 14) move(1, 0, 0, dx, dy); // a wobbly little tap still colors
+  };
+  pic.onpointerup = pic.onpointercancel = pic.onpointerleave = (e) => pts.delete(e.pointerId);
+  return { by: (f) => { const b = pic.getBoundingClientRect(); move(f, b.left + b.width / 2, b.top + b.height / 2); }, dragged: () => moved > 14 };
+}
+
 /** Full-screen coloring book in `el` (reuses the #bday overlay). kc(kid) gives each kid's calendar color. */
 export function showColoring(el, kc, onClose) {
   let kid = 'Josie', crayon = '#ff6eb4';
   el.classList.add('cb');
   const paint = (root, key) => (saved[key] || []).forEach((f, i) => f && root.querySelectorAll('[data-f]')[i]?.setAttribute('fill', f));
   const shelf = () => {
+    el.classList.remove('cb-open');
     el.querySelector('.cb-body').innerHTML = `
       <div class="cb-tabs">${Object.keys(PAGES).map((k) => `<button class="cb-tab${k === kid ? ' on' : ''}" data-kid="${k}" style="--k:${kc(k) || '#aa5aff'}">${k}</button>`).join('')}</div>
       <div class="cb-grid">${PAGES[kid].map(([name, art], i) => `<button class="cb-thumb" data-i="${i}">${svg(art, 'cb-mini')}<span>${name}</span></button>`).join('')}</div>`;
@@ -306,12 +405,16 @@ export function showColoring(el, kc, onClose) {
   };
   const page = (i) => {
     const key = `${kid}:${i}`, [name, art] = PAGES[kid][i];
+    el.classList.add('cb-open');
     el.querySelector('.cb-body').innerHTML = `${svg(art, 'page', name)}
       <div class="crayons">${CRAYONS.map((c) => `<button class="crayon${c === crayon ? ' on' : ''}" data-c="${c}" style="--c:${c.startsWith('url') ? RAINBOW : c}" aria-label="${c.startsWith('url') ? 'Rainbow' : 'Crayon'}"></button>`).join('')}
-        <button class="cb-clear" data-clear>Start over</button></div>`;
+        <div class="cb-tools"><button class="cb-clear" data-zoom="1.5" aria-label="Zoom out">−</button><button class="cb-clear" data-zoom="0.667" aria-label="Zoom in">+</button>
+        <button class="cb-clear" data-clear>Start over</button></div></div>`;
     const shapes = [...el.querySelectorAll('.page [data-f]')];
     paint(el, key);
-    shapes.forEach((p, n) => (p.onclick = () => { p.setAttribute('fill', crayon); (saved[key] ||= [])[n] = crayon; }));
+    const zoom = zoomable(el.querySelector('.page'));
+    el.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => zoom.by(+b.dataset.zoom)));
+    shapes.forEach((p, n) => (p.onclick = () => { if (zoom.dragged()) return; p.setAttribute('fill', crayon); (saved[key] ||= [])[n] = crayon; }));
     el.querySelectorAll('.crayon').forEach((b) => (b.onclick = () => {
       crayon = b.dataset.c; el.querySelectorAll('.crayon').forEach((x) => x.classList.toggle('on', x === b));
     }));
@@ -324,7 +427,7 @@ export function showColoring(el, kc, onClose) {
     <section class="bd-stage cb-body"></section>`;
   el.onclick = (ev) => ev.stopPropagation();
   el.querySelector('[data-back]').onclick = shelf;
-  const close = () => { el.hidden = true; el.innerHTML = ''; el.classList.remove('cb'); onClose && onClose(); };
+  const close = () => { el.hidden = true; el.innerHTML = ''; el.classList.remove('cb', 'cb-open'); onClose && onClose(); };
   el.querySelector('[data-close]').onclick = close;
   shelf();
   el.hidden = false;

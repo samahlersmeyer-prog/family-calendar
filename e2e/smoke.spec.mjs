@@ -13,3 +13,22 @@ for (const path of ['/', '/tv/', '/privacy.html']) {
     expect(sideways, 'page scrolls sideways').toBeLessThanOrEqual(1);
   });
 }
+
+test('coloring: picture is big, taps color, zoomed drags do not', async ({ page }) => {
+  await page.goto('/tv/');
+  await page.evaluate(async () => {
+    const m = await import('/tv/coloring.js'), el = document.createElement('div');
+    document.querySelector('#bday')?.remove(); el.id = 'bday'; document.body.append(el);
+    m.showColoring(el, () => '#aa5aff');
+  });
+  await page.locator('.cb-thumb').first().click();
+  const pic = page.locator('.page'), box = await pic.boundingBox(), win = page.viewportSize();
+  expect(Math.max(box.width / win.width, box.height / win.height)).toBeGreaterThan(0.7);
+  const colored = () => pic.evaluate((s) => [...s.querySelectorAll('[data-f]')].filter((x) => x.getAttribute('fill')).length);
+  await page.locator('[data-zoom="0.667"]').click();
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 60, cy, { steps: 4 }); await page.mouse.up();
+  expect(await colored()).toBe(0);
+  await page.mouse.click(cx, cy);
+  expect(await colored()).toBe(1);
+});
