@@ -12,7 +12,7 @@ import { adventChip, showAdvent } from './advent.js?v=2';
 import { LUNCH } from './lunch.js?v=1';
 import { birthdayChip, showBirthday } from './birthday.js?v=1';
 import { maxChip, showMaxBday } from './max-bday.js?v=1';
-import { coloringChip, showColoring } from './coloring.js?v=3';
+import { coloringChip, showColoring } from './coloring.js?v=4';
 import { xmasChip, showXmas } from './christmas.js?v=1';
 import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=53';
 
