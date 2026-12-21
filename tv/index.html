@@ -296,7 +296,7 @@
     #bday.cb .bd-close { border-color: rgba(42,34,51,.25); background: #fff; color: #2a2233; }
     #bday.cb .cb-back { right: auto; left: 1.4rem; }
     .cb-body { justify-content: flex-start; padding-top: 4.5rem; overflow-y: auto; }
-    .cb-tabs { display: flex; gap: 0.8rem; }
+    .cb-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
     .cb-tab { font: inherit; font-size: 1.6rem; font-weight: 900; border: 0.25rem solid var(--k); background: #fff; color: var(--k); border-radius: 999px; padding: 0.5rem 2rem; cursor: pointer; }
     .cb-tab.on { background: var(--k); color: #fff; }
     .cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.2rem; width: min(100%, 72rem); }
@@ -398,6 +398,6 @@
   <div id="photos" hidden></div>
   <div id="advent" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=49"></script>
+  <script type="module" src="tv.js?v=50"></script>
 </body>
 </html>

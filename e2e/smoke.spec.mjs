@@ -21,6 +21,8 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
     document.querySelector('#bday')?.remove(); el.id = 'bday'; document.body.append(el);
     m.showColoring(el, () => '#aa5aff');
   });
+  await expect(page.locator('[data-kid="Judah"]')).toBeInViewport({ ratio: 1 }); // four tabs still fit on a phone
+  await page.locator('[data-kid="Judah"]').click();
   await page.locator('.cb-thumb').first().click();
   const pic = page.locator('.page'), box = await pic.boundingBox(), win = page.viewportSize();
   expect(Math.max(box.width / win.width, box.height / win.height)).toBeGreaterThan(0.7);
