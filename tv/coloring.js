@@ -46,6 +46,9 @@ const shaded = (c) => SHADED[c.slice(5, -1)];
 const KEY = 'fc:art';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const history = {}; // "Kid:slug" → taps to undo; kept while the display is open, so leaving a page doesn't lose them
+// Act when the finger lands: a finger that slides a little sends no click. Click stays for keyboards (detail 0).
+const press = (b, fn) => { b.onpointerdown = (e) => { if (e.isPrimary && !e.button) fn(); }; b.onclick = (e) => { if (!e.detail) fn(); }; };
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
 export const coloringChip = () => '<button class="banner cbchip" data-coloring>🖍️ Coloring</button>';
@@ -118,8 +121,8 @@ export function showColoring(el, kc, onClose) {
     pic.classList.add('page'); pic.setAttribute('aria-label', `${title(name, who)} coloring page`);
     paint(pic, key);
     const zoom = zoomable(pic);
-    el.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => zoom.by(+b.dataset.zoom)));
-    const now = (n) => saved[key]?.[n], undo = el.querySelector('[data-undo]'), past = []; // past: per tap, [area, color it had]
+    el.querySelectorAll('[data-zoom]').forEach((b) => press(b, () => zoom.by(+b.dataset.zoom)));
+    const now = (n) => saved[key]?.[n], undo = el.querySelector('[data-undo]'), past = (history[key] ||= []); // past: per tap, [area, color it had]
     const fill = (changes) => {
       const art = (saved[key] ||= {});
       changes.forEach(([n, c]) => { if (c) { art[n] = c; shapes[n].setAttribute('fill', c); } else { delete art[n]; shapes[n].removeAttribute('fill'); } });
@@ -127,13 +130,14 @@ export function showColoring(el, kc, onClose) {
       keep(); undo.disabled = !past.length;
     };
     const tap = (changes) => { past.push(changes.map(([n]) => [n, now(n)])); fill(changes); };
-    undo.onclick = () => fill(past.pop());
+    undo.disabled = !past.length;
+    press(undo, () => past.length && fill(past.pop()));
     shapes.forEach((p, n) => (p.onclick = () => {
       if (zoom.dragged() || now(n) === crayon) return;
       // the rest of the sky comes along, except bits already given a color of their own
       tap(shapes.flatMap((q, i) => (i === n || (p.dataset.g && q.dataset.g === p.dataset.g && now(i) === now(n)) ? [[i, crayon]] : [])));
     }));
-    el.querySelectorAll('.crayon').forEach((b) => (b.onclick = () => {
+    el.querySelectorAll('.crayon').forEach((b) => press(b, () => {
       crayon = b.dataset.c; el.querySelectorAll('.crayon').forEach((x) => x.classList.toggle('on', x === b));
     }));
     const clear = el.querySelector('[data-clear]'); // two taps, now that this erases saved art
