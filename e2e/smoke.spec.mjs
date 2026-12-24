@@ -16,12 +16,13 @@ for (const path of ['/', '/tv/', '/privacy.html']) {
 
 test('coloring: picture is big, taps color, zoomed drags do not', async ({ page }) => {
   await page.goto('/tv/');
-  await page.evaluate(async () => {
+  const openBook = () => page.evaluate(async () => {
     const m = await import('/tv/coloring.js'), el = document.createElement('div');
     document.querySelector('#bday')?.remove(); el.id = 'bday'; document.body.append(el);
     m.showColoring(el, () => '#aa5aff');
   });
-  await expect(page.locator('[data-kid="Judah"]')).toBeInViewport({ ratio: 1 }); // four tabs still fit on a phone
+  await openBook();
+  await expect(page.locator('[data-kid="Judah"]')).toBeInViewport({ ratio: 1 }); // the tabs still fit on a phone
   await page.locator('[data-kid="Judah"]').click();
   await page.locator('.cb-thumb').first().click();
   const pic = page.locator('.page'), box = await pic.boundingBox(), win = page.viewportSize();
@@ -33,6 +34,25 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
   expect(await colored()).toBe(0);
   await page.mouse.click(cx, cy);
   expect(await colored()).toBe(1);
+
+  // the art is still there after a reload, on the My art shelf
+  await page.reload();
+  await openBook();
+  await page.locator('[data-kid="My art"]').click();
+  await page.locator('.cb-thumb').click();
+  await expect.poll(colored).toBe(1);
+  await page.locator('[data-clear]').click();
+  expect(await colored()).toBe(1); // one tap only asks
+  await page.locator('[data-clear]').click();
+  expect(await colored()).toBe(0);
+});
+
+test('coloring: every page has its drawing and thumbnail', async ({ request }) => {
+  const src = await (await request.get('/tv/coloring.js')).text();
+  const lists = src.slice(src.indexOf('const XMAS'), src.indexOf('const ART'));
+  const names = [...lists.matchAll(/'([^']+)'/g)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+  expect(names.length).toBeGreaterThan(90);
+  for (const n of new Set(names)) for (const ext of ['svg', 'webp']) expect((await request.get(`/tv/pages/${n}.${ext}`)).status(), `${n}.${ext}`).toBe(200);
 });
 
 test('photos: swipe and arrows flip, tap closes', async ({ page }) => {
