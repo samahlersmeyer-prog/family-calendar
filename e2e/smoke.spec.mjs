@@ -22,6 +22,10 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
     m.showColoring(el, () => '#aa5aff');
   });
   await openBook();
+  for (const [who, theirs] of [['Josie', 'bffs'], ['Junie', 'unicorn']]) { // the sisters share pages
+    await page.locator(`[data-kid="${who}"]`).click();
+    await expect(page.locator(`[data-key="${who}:${theirs}"]`)).toHaveCount(1);
+  }
   await expect(page.locator('[data-kid="Judah"]')).toBeInViewport({ ratio: 1 }); // the tabs still fit on a phone
   await page.locator('[data-kid="Judah"]').click();
   await page.locator('.cb-thumb').first().click();
@@ -49,7 +53,7 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
 
 test('coloring: every page has its drawing and thumbnail', async ({ request }) => {
   const src = await (await request.get('/tv/coloring.js')).text();
-  const lists = src.slice(src.indexOf('const XMAS'), src.indexOf('const ART'));
+  const lists = src.slice(src.indexOf('const XMAS'), src.indexOf('\n};'));
   const names = [...lists.matchAll(/'([^']+)'/g)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
   expect(names.length).toBeGreaterThan(90);
   for (const n of new Set(names)) for (const ext of ['svg', 'webp']) expect((await request.get(`/tv/pages/${n}.${ext}`)).status(), `${n}.${ext}`).toBe(200);
