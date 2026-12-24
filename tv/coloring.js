@@ -6,10 +6,11 @@
 
 const XMAS = ['Christmas tree', 'Nativity', 'Santa', 'Snowman', 'Reindeer', 'Gingerbread', 'Hot cocoa', 'Elf workshop'];
 const FAMILY = ['Our family', 'Christmas at home', 'Mom & Dad', 'The boys', 'The girls', 'Building a snowman', 'Sledding', 'Sleepy dogs'];
+const GIRLS = ['Gingerbread girl', 'Gingerbread boy & girl', 'Gingerbread tree', 'Gingerbread bakers']; // for the girls
 const PAGES = {
-  Josie: [...XMAS, 'Josie stocking', 'Angel', ...FAMILY, 'Capybara', 'Capybara babies', 'Unicorn', 'Unicorn princess', 'Flying unicorn', 'Castle', 'Princess carriage',
+  Josie: [...XMAS, ...GIRLS, 'Josie stocking', 'Angel', ...FAMILY, 'Capybara', 'Capybara babies', 'Unicorn', 'Unicorn princess', 'Flying unicorn', 'Castle', 'Princess carriage',
     'Butterfly', 'Mermaid', 'Fairy', 'Ballerina', 'Baby dragon', 'Tea party', 'Hot air balloon', 'Rainbow', 'Bunny', 'Teddy bear', 'Ladybug', 'Cupcake', 'Kitty', 'Ice cream'],
-  Junie: [...XMAS, 'Junie stocking', 'Christmas pups', ...FAMILY, 'Capybara', 'Capybara babies', 'BFFs', 'BFFs at the lake', 'Bruce & Willow', 'Chickens', 'Hen & chick', 'Doghouse',
+  Junie: [...XMAS, ...GIRLS, 'Junie stocking', 'Christmas pups', ...FAMILY, 'Capybara', 'Capybara babies', 'BFFs', 'BFFs at the lake', 'Bruce & Willow', 'Chickens', 'Hen & chick', 'Doghouse',
     'Roller coaster', 'Log flume', 'Ferris wheel', 'Puppy', 'Horse', 'Dolphin', 'Otters', 'Panda', 'Koala', 'Penguin', 'Giraffe', 'Piggy', 'Fox', 'Turtle', 'Owl', 'Elephant'],
   Louie: [...XMAS, 'Louie stocking', 'Snowman slugger', ...FAMILY, 'Capybara', 'Capybara babies', 'Race car', 'Monster truck', 'Police car', 'Fire truck', 'Garbage truck', 'Digger', 'Helicopter', 'Train',
     'Submarine', 'T. rex', 'Triceratops', 'Shark', 'Rocket', 'Astronaut', 'Robot', '3D printer', 'Action hero', 'Batter up', 'Pitcher', 'Ballpark', 'Jersey', 'Glove & ball', 'Bats & helmet', 'Ballpark snacks'],
