@@ -1,6 +1,7 @@
 // Coloring book for the kitchen display: a "Color" chip on Today opens a book of tap-to-fill pages, with a shelf for each kid
 // plus "My art" (everything they've colored). Drawings were made with Gemini and traced: pages/<slug>.svg has one fillable
 // path per white area (data-f) under a single ink path; pages/<slug>.webp is its thumbnail.
+// Areas with the same data-g are one thing cut up by the drawing (sky behind a stable, hills, bricks) and fill together.
 // Colors are saved on this device as they go, by path order, so a redrawn page needs a new slug (or old colors land in the wrong spots).
 
 const XMAS = ['Christmas tree', 'Nativity', 'Santa', 'Snowman', 'Reindeer', 'Gingerbread', 'Hot cocoa', 'Elf workshop'];
@@ -22,7 +23,7 @@ for (const k of ['Josie', 'Junie']) PAGES[k] = [...new Set([...PAGES[k], ...sist
 const ART = 'My art';
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const title = (name, who) => (name === `${who} stocking` ? 'My stocking' : name.replace(' stocking', '’s stocking'));
-const url = (name, ext) => new URL(`pages/${slug(name)}.${ext}?v=2`, import.meta.url).href;
+const url = (name, ext) => new URL(`pages/${slug(name)}.${ext}?v=3`, import.meta.url).href;
 const drawing = (name) => fetch(url(name, 'svg')).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
 
 // Shaded crayons: [name, colors from corner to corner]. The ids are saved with the kids' art, so don't rename them.
@@ -111,13 +112,27 @@ export function showColoring(el, kc, onClose) {
     el.querySelector('.cb-body').innerHTML = `${art}
       <div class="crayons">${CRAYONS.map((c) => `<button class="crayon${c === crayon ? ' on' : ''}" data-c="${c}" style="--c:${shaded(c) ? `linear-gradient(135deg,${shaded(c)[1]})` : c}" aria-label="${shaded(c)?.[0] || 'Crayon'}"></button>`).join('')}
         <div class="cb-tools"><button class="cb-clear" data-zoom="1.5" aria-label="Zoom out">−</button><button class="cb-clear" data-zoom="0.667" aria-label="Zoom in">+</button>
+        <button class="cb-clear" data-undo disabled>↩ Undo</button>
         <button class="cb-clear" data-clear>Start over</button></div></div>`;
     const pic = el.querySelector('.cb-body > svg'), shapes = [...pic.querySelectorAll('[data-f]')];
     pic.classList.add('page'); pic.setAttribute('aria-label', `${title(name, who)} coloring page`);
     paint(pic, key);
     const zoom = zoomable(pic);
     el.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => zoom.by(+b.dataset.zoom)));
-    shapes.forEach((p, n) => (p.onclick = () => { if (zoom.dragged()) return; p.setAttribute('fill', crayon); (saved[key] ||= {})[n] = crayon; keep(); }));
+    const now = (n) => saved[key]?.[n], undo = el.querySelector('[data-undo]'), past = []; // past: per tap, [area, color it had]
+    const fill = (changes) => {
+      const art = (saved[key] ||= {});
+      changes.forEach(([n, c]) => { if (c) { art[n] = c; shapes[n].setAttribute('fill', c); } else { delete art[n]; shapes[n].removeAttribute('fill'); } });
+      if (!Object.keys(art).length) delete saved[key];
+      keep(); undo.disabled = !past.length;
+    };
+    const tap = (changes) => { past.push(changes.map(([n]) => [n, now(n)])); fill(changes); };
+    undo.onclick = () => fill(past.pop());
+    shapes.forEach((p, n) => (p.onclick = () => {
+      if (zoom.dragged() || now(n) === crayon) return;
+      // the rest of the sky comes along, except bits already given a color of their own
+      tap(shapes.flatMap((q, i) => (i === n || (p.dataset.g && q.dataset.g === p.dataset.g && now(i) === now(n)) ? [[i, crayon]] : [])));
+    }));
     el.querySelectorAll('.crayon').forEach((b) => (b.onclick = () => {
       crayon = b.dataset.c; el.querySelectorAll('.crayon').forEach((x) => x.classList.toggle('on', x === b));
     }));
@@ -125,7 +140,7 @@ export function showColoring(el, kc, onClose) {
     clear.onclick = () => {
       if (!saved[key]) return;
       if (clear.textContent === 'Start over') { clear.textContent = 'Erase it?'; setTimeout(() => (clear.textContent = 'Start over'), 3000); return; }
-      delete saved[key]; keep(); shapes.forEach((p) => p.removeAttribute('fill')); clear.textContent = 'Start over';
+      tap(Object.keys(saved[key]).map((i) => [i])); clear.textContent = 'Start over';
     };
   };
   el.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs>${Object.entries(SHADED).map(([id, [, cs]]) => `<linearGradient id="${id}" x1="0" x2="1" y2="${id === 'cbrb' ? 0 : 1}">${

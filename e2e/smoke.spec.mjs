@@ -51,6 +51,34 @@ test('coloring: picture is big, taps color, zoomed drags do not', async ({ page 
   expect(await colored()).toBe(0);
 });
 
+test('coloring: sky fills in one tap, undo takes it back', async ({ page }) => {
+  await page.goto('/tv/');
+  await page.evaluate(async () => {
+    const m = await import('/tv/coloring.js'), el = document.createElement('div');
+    document.querySelector('#bday')?.remove(); el.id = 'bday'; document.body.append(el);
+    m.showColoring(el, () => '#aa5aff');
+  });
+  await page.locator('[data-key="Josie:nativity"]').click();
+  const undo = page.locator('[data-undo]'), pic = page.locator('.page');
+  await expect(undo).toBeDisabled();
+  await expect(page.locator('[data-clear]')).toBeInViewport({ ratio: 1 });
+  const fills = () => pic.evaluate((s) => [...s.querySelectorAll('[data-f]')].map((x) => x.getAttribute('fill')));
+  const tap = async (x, y) => { const b = await pic.boundingBox(); await page.mouse.click(b.x + (b.width * x) / 400, b.y + (b.height * y) / 300); };
+  await tap(305, 30); // sky
+  const sky = (await fills()).filter(Boolean).length;
+  expect(sky).toBeGreaterThan(8);
+  await tap(30, 160); // hills
+  expect((await fills()).filter(Boolean).length).toBeGreaterThan(sky + 5);
+  await undo.click();
+  expect((await fills()).filter(Boolean).length).toBe(sky);
+  await page.locator('[data-clear]').click(); await page.locator('[data-clear]').click();
+  expect((await fills()).filter(Boolean).length).toBe(0);
+  await undo.click(); // even Start over comes back
+  expect((await fills()).filter(Boolean).length).toBe(sky);
+  await undo.click();
+  await expect(undo).toBeDisabled();
+});
+
 test('coloring: every page has its drawing and thumbnail', async ({ request }) => {
   const src = await (await request.get('/tv/coloring.js')).text();
   const lists = src.slice(src.indexOf('const XMAS'), src.indexOf('\n};'));
