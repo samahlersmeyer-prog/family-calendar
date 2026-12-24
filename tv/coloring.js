@@ -16,15 +16,30 @@ const PAGES = {
     'Dragon & castle', 'Mighty lion', 'Winter castle', 'Sea serpent', 'Treehouse', 'Pizza', 'Burger & fries', 'Taco & donut', 'Pancakes', 'Arcade', 'My name', 'Christmas ninja', 'Judah stocking', ...XMAS,
     'T. rex', 'Triceratops', 'Capybara', 'Capybara babies'],
 };
+// Josie and Junie like each other's pages, so each shelf ends with the other's (each still colors her own copy)
+const sisters = [...new Set([...PAGES.Josie, ...PAGES.Junie])];
+for (const k of ['Josie', 'Junie']) PAGES[k] = [...new Set([...PAGES[k], ...sisters])];
 const ART = 'My art';
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const title = (name) => (name.endsWith(' stocking') ? 'My stocking' : name);
-const url = (name, ext) => new URL(`pages/${slug(name)}.${ext}?v=1`, import.meta.url).href;
+const title = (name, who) => (name === `${who} stocking` ? 'My stocking' : name.replace(' stocking', '’s stocking'));
+const url = (name, ext) => new URL(`pages/${slug(name)}.${ext}?v=2`, import.meta.url).href;
 const drawing = (name) => fetch(url(name, 'svg')).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
 
-const RAINBOW = 'linear-gradient(90deg,#ff4d4d,#ffa23d,#ffe03d,#4ddc6a,#3db3ff,#9b5cff)';
-const CRAYONS = ['#e53935', '#ff4d6d', '#ff6eb4', '#ffc8dd', '#ffa23d', '#ffd2b3', '#e8b48c', '#ffe03d', '#e8b923', '#4ddc6a', '#1f9e4a', '#a7e3ff', '#3db3ff', '#2f5bd8',
-  '#aa5aff', '#8a5a3c', '#5c3a21', '#9e9e9e', '#d6d6d6', '#2a2233', '#ffffff', 'url(#cbrb)']; // red, pinks, orange, peach + tan skin, yellow, gold, greens, blues, purple, browns, grays, black, white, rainbow
+// Shaded crayons: [name, colors from corner to corner]. The ids are saved with the kids' art, so don't rename them.
+const SHADED = {
+  cbblack: ['Shiny black', ['#4a4856', '#8b8c9e', '#53515f', '#454352']], // black dogs: light enough that the lines still show
+  cbsilver: ['Silver', ['#a9b0ba', '#f4f7fa', '#b4bbc5', '#dfe4ea', '#98a0ac']],
+  cbgold: ['Gold', ['#d49a1c', '#fff0a8', '#e6b12e', '#ffdf70', '#c0840f']],
+  cbrose: ['Rose gold', ['#d08a7c', '#ffe1d6', '#e0a294', '#f6c6b8', '#c07a6e']],
+  cbrb: ['Rainbow', ['#ff4d4d', '#ffa23d', '#ffe03d', '#4ddc6a', '#3db3ff', '#9b5cff']],
+};
+const CRAYONS = [
+  '#b3122e', '#e53935', '#ff4d6d', '#ff6eb4', '#ffc8dd', '#ff8a65', '#ffa23d', '#ffe03d', // reds, pinks, oranges, yellow
+  '#b5ec9a', '#4ddc6a', '#1f9e4a', '#0f5c3a', '#2ec4b6', '#a7e3ff', '#3db3ff', '#2f5bd8', // greens, teal, blues
+  '#1d2f6f', '#d9c2ff', '#aa5aff', '#6a2fb5', '#ffd2b3', '#e8b48c', '#b97a50', '#8a5a3c', // navy, purples, skin tones, brown
+  '#5c3a21', '#ffffff', '#d6d6d6', '#9e9e9e', '#5f5d6b', '#465069', '#2a2233', // dark brown, white, grays, charcoal, midnight, black
+  ...Object.keys(SHADED).map((id) => `url(#${id})`)];
+const shaded = (c) => SHADED[c.slice(5, -1)];
 
 // "Kid:slug" → { shape index: color }. Saved as they color, so it's all still there after a reload.
 const KEY = 'fc:art';
@@ -79,7 +94,7 @@ export function showColoring(el, kc, onClose) {
     el.querySelector('.cb-body').innerHTML = `
       <div class="cb-tabs">${[...Object.keys(PAGES), ART].map((k) => `<button class="cb-tab${k === kid ? ' on' : ''}" data-kid="${k}" style="--k:${k === ART ? '#c2347f' : k === 'Judah' ? '#d9620a' : kc(k) || '#aa5aff'}">${k}</button>`).join('')}</div>
       ${list.length ? '' : '<p class="cb-none">Nothing here yet. Color a page and it shows up here.</p>'}
-      <div class="cb-grid">${list.map(([k, n]) => `<button class="cb-thumb" data-key="${k}:${slug(n)}" data-of="${k}" data-name="${n.replace('&', '&amp;')}"><span class="cb-mini"><img src="${url(n, 'webp')}" alt="" loading="lazy" width="400" height="300"></span><span>${title(n)}${kid === ART ? ` · ${k}` : ''}</span></button>`).join('')}</div>`;
+      <div class="cb-grid">${list.map(([k, n]) => `<button class="cb-thumb" data-key="${k}:${slug(n)}" data-of="${k}" data-name="${n.replace('&', '&amp;')}"><span class="cb-mini"><img src="${url(n, 'webp')}" alt="" loading="lazy" width="400" height="300"></span><span>${title(n, k)}${kid === ART ? ` · ${k}` : ''}</span></button>`).join('')}</div>`;
     el.querySelectorAll('[data-kid]').forEach((b) => (b.onclick = () => { kid = b.dataset.kid; shelf(); }));
     el.querySelectorAll('.cb-thumb').forEach((b) => { b.onclick = () => page(b.dataset.of, b.dataset.name); if (saved[b.dataset.key]) lazy.observe(b); });
     el.querySelector('[data-back]').hidden = true;
@@ -94,11 +109,11 @@ export function showColoring(el, kc, onClose) {
     el.querySelector('[data-back]').hidden = false;
     if (!art) { el.querySelector('.cb-body').innerHTML = '<p class="cb-none">That page didn’t load. Check the Wi-Fi and try again.</p>'; return; }
     el.querySelector('.cb-body').innerHTML = `${art}
-      <div class="crayons">${CRAYONS.map((c) => `<button class="crayon${c === crayon ? ' on' : ''}" data-c="${c}" style="--c:${c.startsWith('url') ? RAINBOW : c}" aria-label="${c.startsWith('url') ? 'Rainbow' : 'Crayon'}"></button>`).join('')}
+      <div class="crayons">${CRAYONS.map((c) => `<button class="crayon${c === crayon ? ' on' : ''}" data-c="${c}" style="--c:${shaded(c) ? `linear-gradient(135deg,${shaded(c)[1]})` : c}" aria-label="${shaded(c)?.[0] || 'Crayon'}"></button>`).join('')}
         <div class="cb-tools"><button class="cb-clear" data-zoom="1.5" aria-label="Zoom out">−</button><button class="cb-clear" data-zoom="0.667" aria-label="Zoom in">+</button>
         <button class="cb-clear" data-clear>Start over</button></div></div>`;
     const pic = el.querySelector('.cb-body > svg'), shapes = [...pic.querySelectorAll('[data-f]')];
-    pic.classList.add('page'); pic.setAttribute('aria-label', `${title(name)} coloring page`);
+    pic.classList.add('page'); pic.setAttribute('aria-label', `${title(name, who)} coloring page`);
     paint(pic, key);
     const zoom = zoomable(pic);
     el.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => zoom.by(+b.dataset.zoom)));
@@ -113,8 +128,8 @@ export function showColoring(el, kc, onClose) {
       delete saved[key]; keep(); shapes.forEach((p) => p.removeAttribute('fill')); clear.textContent = 'Start over';
     };
   };
-  el.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="cbrb" x1="0" x2="1">${['#ff4d4d', '#ffa23d', '#ffe03d', '#4ddc6a', '#3db3ff', '#9b5cff']
-      .map((c, i) => `<stop offset="${i / 5}" stop-color="${c}"/>`).join('')}</linearGradient></defs></svg>
+  el.innerHTML = `<svg width="0" height="0" style="position:absolute"><defs>${Object.entries(SHADED).map(([id, [, cs]]) => `<linearGradient id="${id}" x1="0" x2="1" y2="${id === 'cbrb' ? 0 : 1}">${
+      cs.map((c, i) => `<stop offset="${i / (cs.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')}</defs></svg>
     <button class="bd-close cb-back" data-back hidden>‹ Pages</button><button class="bd-close" data-close>Done</button>
     <section class="bd-stage cb-body"></section>`;
   el.onclick = (ev) => ev.stopPropagation();
