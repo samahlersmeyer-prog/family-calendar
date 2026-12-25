@@ -6,10 +6,11 @@
 
 const XMAS = ['Christmas tree', 'Nativity', 'Santa', 'Snowman', 'Reindeer', 'Gingerbread', 'Hot cocoa', 'Elf workshop'];
 const FAMILY = ['Our family', 'Christmas at home', 'Mom & Dad', 'The boys', 'The girls', 'Building a snowman', 'Sledding', 'Sleepy dogs'];
+const GIRLS = ['Gingerbread girl', 'Gingerbread boy & girl', 'Gingerbread tree', 'Gingerbread bakers']; // for the girls
 const PAGES = {
-  Josie: [...XMAS, 'Josie stocking', 'Angel', ...FAMILY, 'Capybara', 'Capybara babies', 'Unicorn', 'Unicorn princess', 'Flying unicorn', 'Castle', 'Princess carriage',
+  Josie: [...XMAS, ...GIRLS, 'Josie stocking', 'Angel', ...FAMILY, 'Capybara', 'Capybara babies', 'Unicorn', 'Unicorn princess', 'Flying unicorn', 'Castle', 'Princess carriage',
     'Butterfly', 'Mermaid', 'Fairy', 'Ballerina', 'Baby dragon', 'Tea party', 'Hot air balloon', 'Rainbow', 'Bunny', 'Teddy bear', 'Ladybug', 'Cupcake', 'Kitty', 'Ice cream'],
-  Junie: [...XMAS, 'Junie stocking', 'Christmas pups', ...FAMILY, 'Capybara', 'Capybara babies', 'BFFs', 'BFFs at the lake', 'Bruce & Willow', 'Chickens', 'Hen & chick', 'Doghouse',
+  Junie: [...XMAS, ...GIRLS, 'Junie stocking', 'Christmas pups', ...FAMILY, 'Capybara', 'Capybara babies', 'BFFs', 'BFFs at the lake', 'Bruce & Willow', 'Chickens', 'Hen & chick', 'Doghouse',
     'Roller coaster', 'Log flume', 'Ferris wheel', 'Puppy', 'Horse', 'Dolphin', 'Otters', 'Panda', 'Koala', 'Penguin', 'Giraffe', 'Piggy', 'Fox', 'Turtle', 'Owl', 'Elephant'],
   Louie: [...XMAS, 'Louie stocking', 'Snowman slugger', ...FAMILY, 'Capybara', 'Capybara babies', 'Race car', 'Monster truck', 'Police car', 'Fire truck', 'Garbage truck', 'Digger', 'Helicopter', 'Train',
     'Submarine', 'T. rex', 'Triceratops', 'Shark', 'Rocket', 'Astronaut', 'Robot', '3D printer', 'Action hero', 'Batter up', 'Pitcher', 'Ballpark', 'Jersey', 'Glove & ball', 'Bats & helmet', 'Ballpark snacks'],
@@ -46,6 +47,9 @@ const shaded = (c) => SHADED[c.slice(5, -1)];
 const KEY = 'fc:art';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const history = {}; // "Kid:slug" → taps to undo; kept while the display is open, so leaving a page doesn't lose them
+// Act when the finger lands: a finger that slides a little sends no click. Click stays for keyboards (detail 0).
+const press = (b, fn) => { b.onpointerdown = (e) => { if (e.isPrimary && !e.button) fn(); }; b.onclick = (e) => { if (!e.detail) fn(); }; };
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
 export const coloringChip = () => '<button class="banner cbchip" data-coloring>🖍️ Coloring</button>';
@@ -118,8 +122,8 @@ export function showColoring(el, kc, onClose) {
     pic.classList.add('page'); pic.setAttribute('aria-label', `${title(name, who)} coloring page`);
     paint(pic, key);
     const zoom = zoomable(pic);
-    el.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => zoom.by(+b.dataset.zoom)));
-    const now = (n) => saved[key]?.[n], undo = el.querySelector('[data-undo]'), past = []; // past: per tap, [area, color it had]
+    el.querySelectorAll('[data-zoom]').forEach((b) => press(b, () => zoom.by(+b.dataset.zoom)));
+    const now = (n) => saved[key]?.[n], undo = el.querySelector('[data-undo]'), past = (history[key] ||= []); // past: per tap, [area, color it had]
     const fill = (changes) => {
       const art = (saved[key] ||= {});
       changes.forEach(([n, c]) => { if (c) { art[n] = c; shapes[n].setAttribute('fill', c); } else { delete art[n]; shapes[n].removeAttribute('fill'); } });
@@ -127,13 +131,14 @@ export function showColoring(el, kc, onClose) {
       keep(); undo.disabled = !past.length;
     };
     const tap = (changes) => { past.push(changes.map(([n]) => [n, now(n)])); fill(changes); };
-    undo.onclick = () => fill(past.pop());
+    undo.disabled = !past.length;
+    press(undo, () => past.length && fill(past.pop()));
     shapes.forEach((p, n) => (p.onclick = () => {
       if (zoom.dragged() || now(n) === crayon) return;
       // the rest of the sky comes along, except bits already given a color of their own
       tap(shapes.flatMap((q, i) => (i === n || (p.dataset.g && q.dataset.g === p.dataset.g && now(i) === now(n)) ? [[i, crayon]] : [])));
     }));
-    el.querySelectorAll('.crayon').forEach((b) => (b.onclick = () => {
+    el.querySelectorAll('.crayon').forEach((b) => press(b, () => {
       crayon = b.dataset.c; el.querySelectorAll('.crayon').forEach((x) => x.classList.toggle('on', x === b));
     }));
     const clear = el.querySelector('[data-clear]'); // two taps, now that this erases saved art

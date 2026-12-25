@@ -73,8 +73,12 @@ test('coloring: sky fills in one tap, undo takes it back', async ({ page }) => {
   expect((await fills()).filter(Boolean).length).toBe(sky);
   await page.locator('[data-clear]').click(); await page.locator('[data-clear]').click();
   expect((await fills()).filter(Boolean).length).toBe(0);
-  await undo.click(); // even Start over comes back
-  expect((await fills()).filter(Boolean).length).toBe(sky);
+  await page.locator('[data-back]').click(); // leaving the page keeps its undo steps
+  await page.locator('[data-key="Josie:nativity"]').click();
+  const b = await undo.boundingBox(), cdp = await page.context().newCDPSession(page); // a sliding finger still counts
+  const touch = (type, dx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dx == null ? [] : [{ x: b.x + 20 + dx, y: b.y + b.height / 2 }] });
+  await touch('touchStart', 0); await touch('touchMove', 15); await touch('touchMove', 35); await touch('touchEnd');
+  expect((await fills()).filter(Boolean).length).toBe(sky); // even Start over comes back, and only one step
   await undo.click();
   await expect(undo).toBeDisabled();
 });
