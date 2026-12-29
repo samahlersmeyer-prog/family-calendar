@@ -208,21 +208,45 @@
     .gl { height: 100%; display: flex; flex-direction: column; gap: 1.2rem; padding: 1.4rem 1.8rem; }
     .gl header { display: flex; align-items: center; gap: 1rem; }
     .gl h1 { margin: 0; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; display: flex; align-items: center; gap: 0.7rem; }
-    .gl header p { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--muted); }
     #goals .gl-btn { font-size: 1.15rem; font-weight: 800; border: 0.12rem solid var(--line); background: var(--card); border-radius: 999px; padding: 0.6rem 1.3rem; min-height: 44px; }
     .gl-dot { flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-size: 0.8em; font-weight: 800; letter-spacing: 0; }
     .gl-msg { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; font-size: 1.2rem; font-weight: 700; }
     #goals .gl-msg button { border: 0; border-radius: 999px; padding: 0.4rem 1.2rem; min-height: 44px; background: var(--ink); color: var(--bg); font-weight: 800; }
     .gl-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem; }
-    .gl-people { min-height: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-    #goals .gl-person { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1.1rem; }
-    .gl-name { display: flex; align-items: center; gap: 0.6rem; font-size: 1.6rem; font-weight: 800; }
-    .gl-lines > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .gl-lines { display: grid; gap: 0.45rem; font-size: 1.15rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-    .gl-none { color: var(--muted); font-size: 1.15rem; font-weight: 600; }
-    .gl-do { margin-top: auto; font-size: 1.05rem; font-weight: 800; border-radius: 999px; padding: 0.4rem 1.1rem; background: var(--line); }
-    .gl-do.due { background: #9a4a06; color: #fff; }
-    .gl-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1rem; }
+    /* The trail map fills the screen; only sky is cropped, so the trail's spots stay put */
+    .gl.map { padding: 0; gap: 0; }
+    .gl.map header { position: absolute; z-index: 2; inset: 1.2rem 1.6rem auto; }
+    .gl.map h1, .gl.map .gl-msg span { background: var(--bg); border-radius: 999px; padding: 0.5rem 1.4rem; font-size: 1.8rem; }
+    .gl.map .gl-msg { justify-content: flex-start; }
+    .gl-map { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .gl-scene { position: absolute; left: 0; bottom: 0; width: 100%; height: 107%; }
+    .gl-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .night .gl-bg { filter: brightness(.78); }
+    .gl-flag { position: absolute; left: 81%; top: 24.5%; height: 13%; transform: translate(-50%, -100%); }
+    #goals .gl-hiker { position: absolute; height: calc(21% * var(--s)); padding: 0; border: 0; background: none; transform: translate(-50%, -100%); transform-origin: 50% 100%; filter: drop-shadow(0 0.25rem 0.3rem rgba(40,30,20,.35)); }
+    #goals .gl-hiker:active { transform: translate(-50%, -100%) scale(.95); }
+    .gl-hiker img { height: 100%; display: block; }
+    .gl-people { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; padding: 0.6rem 1.2rem; background: var(--bg); }
+    #goals .gl-person { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; background: var(--card); border: 0.15rem solid var(--line); border-radius: 1rem; padding: 0.3rem; }
+    .gl-person > img, .gl-person > .gl-dot { height: 3.2rem; }
+    #goals .gl-person > .gl-dot { width: 3.2rem; font-size: 1.6rem; }
+    .gl-person b { display: flex; justify-content: center; align-items: center; gap: 0.25rem; font-size: 1.2rem; line-height: 1.2; }
+    .gl-person small { display: block; font-size: 1rem; font-weight: 700; color: var(--muted); }
+    #goals .gl-person.due { background: #9a4a06; border-color: #9a4a06; color: #fff; }
+    .gl-person.due small { color: #fff; }
+    .gl-tops { display: inline-flex; } .gl-tops img { height: 1.4rem; }
+    .gl-buddies { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; }
+    #goals .gl-buddies button { display: grid; justify-items: center; gap: 0.4rem; padding: 0.8rem 0.4rem; border: 0.2rem solid var(--line); border-radius: 1.1rem; background: var(--card); }
+    .gl-buddies img { height: min(9.5rem, 14vh); max-width: 100%; object-fit: contain; }
+    .gl-buddies b { font-size: 1.15rem; }
+    #goals .gl-buddies [aria-pressed="true"] { border-color: #15803d; background: color-mix(in srgb, #22c55e 18%, var(--bg)); }
+    .gl-page { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.8rem; align-items: start; align-content: start; }
+    .gl-page aside { position: sticky; top: 0; text-align: center; }
+    .gl-big { width: 100%; max-height: 20rem; object-fit: contain; }
+    .gl-page aside p { margin: 0.8rem 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+    #goals .gl-page aside button { border: 0; background: none; padding: 0.4rem; min-height: 44px; font-size: 1.05rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+    #goals .gl-climb { margin-top: 1rem; font-size: 1.5rem; padding: 1rem 2.2rem; background: #15803d; }
+    .gl-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1rem; }
     .gl-goal { display: flex; flex-direction: column; gap: 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.3rem 1.4rem; }
     .gl-goal h2 { margin: 0; font-size: 1.7rem; font-weight: 800; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
     .gl-q, .gl-tip { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
@@ -243,14 +267,21 @@
     .gl-form .in { margin: 0.6rem 0; flex: 1; min-width: 0; font-size: max(16px, 1.4rem); }
     .gl-stuck { margin: 0.6rem 0 0.7rem; font-size: 1.25rem; font-weight: 700; }
     .gl-cats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
-    #goals .gl-cats button { font-size: 1.1rem; font-weight: 800; border: 0; border-radius: 999px; padding: 0.5rem 1.2rem; min-height: 44px; background: var(--soft); }
+    #goals .gl-cats button { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; font-size: 1.05rem; font-weight: 800; border: 0; border-radius: 1rem; padding: 0.6rem 0.9rem; min-height: 44px; background: var(--soft); }
     #goals .gl-cats [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-    .gl-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 0.7rem; }
+    .gl-cats img { height: 3.8rem; }
+    .gl-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 0.7rem; }
     #goals .gl-ideas button { text-align: left; background: var(--card); border: 0.15rem solid var(--line); border-radius: 0.9rem; padding: 0.9rem 1.1rem; }
     #goals .gl-ideas [aria-pressed="true"] { border-color: #15803d; background: color-mix(in srgb, #22c55e 18%, var(--bg)); }
     .gl-ideas b { display: block; font-size: 1.3rem; line-height: 1.25; }
     .gl-ideas small { display: block; margin-top: 0.3rem; font-size: 1.05rem; font-weight: 600; color: var(--muted); }
-    @media (max-aspect-ratio: 1/1) { .gl-people { grid-template-columns: 1fr 1fr; } .gl { padding: 1rem; } .gl header { flex-wrap: wrap; } .gl header p, .gl-msg:empty { display: none; } .gl h1 { flex: 1; } .gl-msg { order: 1; flex: 1 0 100%; justify-content: flex-start; } .gl h1 { font-size: 2.1rem; } }
+    @media (max-aspect-ratio: 1/1) {
+      .gl.map { overflow-y: auto; } .gl.map header { position: static; padding: 1rem; } .gl.map h1 { padding: 0; }
+      .gl-map { flex: none; } .gl-scene { position: relative; height: auto; aspect-ratio: 16 / 9; }
+      .gl-people { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+      .gl-buddies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .gl-page { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .gl-page aside { position: static; } .gl-big { max-height: 9rem; }
+      .gl { padding: 1rem; } .gl header { flex-wrap: wrap; } .gl-msg:empty { display: none; } .gl h1 { flex: 1; } .gl-msg { order: 1; flex: 1 0 100%; justify-content: flex-start; } .gl h1 { font-size: 2.1rem; } }
     @media (prefers-reduced-motion: reduce) { #goals button { transition: none; } #goals button:active { transform: none; opacity: .7; } .gl-faces .pop .cem { animation: none; } }
 
     /* Josie's birthday surprise (tv/birthday.js) */
@@ -415,6 +446,6 @@
   <div id="photos" hidden></div>
   <div id="goals" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=55"></script>
+  <script type="module" src="tv.js?v=56"></script>
 </body>
 </html>

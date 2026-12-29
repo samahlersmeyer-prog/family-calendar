@@ -1,5 +1,7 @@
 // New Year's resolutions for the kitchen display. Everyone picks up to three (their own words, or an idea from the list),
 // then every Sunday the chip on Today asks how each one is going: great, okay or tough.
+// Everyone has an animal buddy on the trail map. Each week with a check-in (any face, tough ones too) moves it a step;
+// ten steps reach the flag, and every season is a fresh climb. Art is in tv/trail/ (drawn with Gemini).
 // Saved with the family's lists (list 'goal'), one item per resolution. `date` is the day it was made and `log` holds
 // one check-in a week, like "2027-01-03:g". From Dec 26 the screen moves on to next year's resolutions.
 import { addDays, dow } from '../lib/tz.js?v=53';
@@ -12,6 +14,25 @@ const TIPS = [
   'Ask somebody in the family to do it with you this week.',
   'Missed days don’t count against you. Just start again tonight.',
 ];
+const BUDDIES = { capybara: 'Capybara', unicorn: 'Unicorn', axolotl: 'Axolotl', lab: 'Black lab', golden: 'Golden puppy', fox: 'Fox', bear: 'Bear', tiger: 'Tiger',
+  dragon: 'Dragon', dino: 'T. rex', shark: 'Shark', penguin: 'Penguin', panda: 'Panda', rabbit: 'Rabbit', moose: 'Moose' };
+// The picture for each kind of idea
+const ART = { Kindness: 'kindness', Faith: 'faith', 'Sports & moving': 'sports', 'Reading & school': 'reading', 'Helping at home': 'helping', 'Something new': 'new',
+  Family: 'family', Health: 'health', 'Home & work': 'house', 'Just for me': 'me' };
+const STEPS = 10; // check-ins to the top; a season has 13 Sundays, so there's room to miss a few
+const SEASONS = ['winter', 'spring', 'summer', 'fall'];
+// The trail in the pictures, bottom to top (% of the picture). All four seasons share it.
+const TRAIL = [[7, 95], [23, 90], [42, 88], [60, 87.5], [73, 84], [80, 76], [77.5, 69], [68, 65], [55, 63], [44, 61], [38, 56.5], [41, 51], [52, 48.5], [65, 46], [75, 43], [79, 38.5], [76, 33.5], [71.5, 30], [73, 26], [77, 22.5]];
+/** A spot on the trail, `t` steps up from the bottom. */
+function spot(t) {
+  const len = (i) => Math.hypot(TRAIL[i + 1][0] - TRAIL[i][0], (TRAIL[i + 1][1] - TRAIL[i][1]) * 0.5625);
+  let left = (Math.min(t, STEPS) / STEPS) * TRAIL.slice(1).reduce((n, _, i) => n + len(i), 0), i = 0;
+  while (i < TRAIL.length - 2 && left > len(i)) left -= len(i++);
+  const k = Math.min(1, left / len(i));
+  return [0, 1].map((a) => TRAIL[i][a] + (TRAIL[i + 1][a] - TRAIL[i][a]) * k);
+}
+const pic = (name, cls = '', alt = '') => `<img src="trail/${name}.webp" alt="${alt}" class="${cls}" draggable="false">`;
+
 // [resolution, the question asked at each check-in]
 const KID_IDEAS = {
   Kindness: [
@@ -100,6 +121,13 @@ const thisWeek = (g, today) => (g.log || []).find((x) => x.slice(0, 10) >= addDa
 export const checkDue = (g, today) => today >= firstCheck(g.date) && !thisWeek(g, today);
 const goalsOf = (items, today) => items.filter((i) => i.list === 'goal' && i.date && goalYear(i.date) === goalYear(today)).sort((a, b) => a.at - b.at);
 
+const quarter = (d) => Math.floor((+d.slice(5, 7) - 1) / 3);
+/** Steps up the trail in a season (0–3): the number of weeks with at least one check-in. */
+export function climbed(goals, season) {
+  const days = goals.flatMap((g) => g.log || []).map((x) => x.slice(0, 10)).filter((d) => quarter(d) === season);
+  return Math.min(STEPS, new Set(days.map((d) => addDays(d, -dow(d)))).size);
+}
+
 /** The chip on the Today column. */
 export function goalChip(items, today) {
   const goals = goalsOf(items, today), due = goals.filter((g) => checkDue(g, today)).length, y = goalYear(today);
@@ -109,18 +137,49 @@ export function goalChip(items, today) {
 /** Full screen. `api` = { items(), put(item), del(id) }; put and del save right away and reject if the save fails. */
 export function showGoals(el, today, kids, color, api, onClose) {
   const people = [...kids, 'Mom', 'Dad'], y = goalYear(today);
-  let who = null, adding = false, edit = null, draft = '', cat = '', msg = '', gone = null, fresh = null;
+  let who = null, adding = false, picking = false, edit = null, draft = '', cat = '', msg = '', gone = null, fresh = null;
+  const season = goalYear(today) > +today.slice(0, 4) ? 0 : quarter(today); // Dec 26–31 waits at the bottom of January's trail
   const ideas = () => (kids.includes(who) ? KID_IDEAS : GROWNUP_IDEAS);
   const mine = (k) => goalsOf(api.items(), today).filter((g) => g.who === k);
+  const buddyItem = (k) => api.items().find((i) => i.list === 'goal' && !i.date && i.who === k);
+  const buddy = (k) => { const b = buddyItem(k)?.text; return BUDDIES[b] ? b : ''; };
+  const steps = (k) => climbed(mine(k), season);
+  const seen = Object.fromEntries(people.map((k) => [k, steps(k)])); // where each buddy was last shown, so a new step can be walked
   const dot = (k) => `<span class="gl-dot" style="background:${esc(kids.includes(k) ? color(k) : '#475569')}">${esc(k[0])}</span>`;
   const past = (g) => (g.log || []).slice(-8).map((x) => { const f = FACES[x.slice(11)]; return f ? `<img src="../emoji/${f[0]}.svg" alt="${f[1]}">` : ''; }).join('');
 
-  const board = () => `<div class="gl-people">${people.map((k) => {
-    const gs = mine(k), due = gs.filter((g) => checkDue(g, today)).length;
-    return `<button class="gl-person" data-who="${esc(k)}"><span class="gl-name">${dot(k)}${esc(k)}</span>
-      ${gs.length ? `<span class="gl-lines">${gs.map((g) => `<span>${esc(g.text)}</span>`).join('')}</span>` : '<span class="gl-none">No resolution yet</span>'}
-      <span class="gl-do ${due ? 'due' : ''}">${due ? 'Check in' : gs.length ? 'Open' : 'Pick one'}</span></button>`;
+  // Buddies on the same step stand side by side; the ones farther up are smaller.
+  const place = (k) => {
+    const n = seen[k], same = people.filter((x) => buddy(x) && seen[x] === n), i = same.indexOf(k), size = 1 - 0.045 * n;
+    const [x, y] = spot(n), wide = 6 * size, off = (i - (same.length - 1) / 2) * wide;
+    const shift = Math.max(0, 5 - (x - ((same.length - 1) / 2) * wide)); // keep a crowd at the start on the picture
+    return { x: x + off + shift, y: y + (i % 2 ? 1.4 : 0), dx: off + shift, size };
+  };
+  const board = () => `<div class="gl-map"><div class="gl-scene">${pic(SEASONS[season], 'gl-bg')}${pic('flag', 'gl-flag')}
+      ${people.filter(buddy).map((k) => { const p = place(k); return `<button class="gl-hiker" data-who="${esc(k)}" data-hiker="${esc(k)}" aria-label="${esc(k)}, ${seen[k]} of ${STEPS} steps" style="left:${p.x}%;top:${p.y}%;--s:${p.size};z-index:${Math.round(p.y * 10)}">${pic(buddy(k))}</button>`; }).join('')}
+    </div></div>
+    <div class="gl-people">${people.map((k) => {
+    const gs = mine(k), due = gs.filter((g) => checkDue(g, today)).length, tops = SEASONS.filter((_, q) => climbed(gs, q) >= STEPS).length;
+    return `<button class="gl-person ${due ? 'due' : ''}" data-who="${esc(k)}">${buddy(k) ? pic(buddy(k)) : dot(k)}
+      <span><b>${esc(k)}${tops ? `<span class="gl-tops" aria-label="${tops} summits">${pic('medal').repeat(tops)}</span>` : ''}</b><small>${!buddy(k) ? 'Pick a buddy' : !gs.length ? 'Pick a goal' : due ? 'Check in!' : seen[k] >= STEPS ? 'At the top!' : `${seen[k]} of ${STEPS} steps`}</small></span></button>`;
   }).join('')}</div>`;
+
+  const chooser = () => `<h2 class="gl-stuck">${esc(who)}, who’s climbing with you?</h2>
+    <div class="gl-buddies">${Object.entries(BUDDIES).map(([b, name]) => `<button data-buddy="${b}" aria-pressed="${buddy(who) === b}">${pic(b)}<b>${name}</b></button>`).join('')}</div>`;
+
+  // Walk a buddy from where it was last shown to where it is now.
+  function walk(k) {
+    const from = seen[k], to = steps(k), hiker = () => [...el.querySelectorAll('[data-hiker]')].find((x) => x.dataset.hiker === k);
+    seen[k] = to;
+    render();
+    const h = hiker();
+    if (!h || to <= from || !h.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { dx } = place(k), n = 24;
+    h.animate(Array.from({ length: n + 1 }, (_, i) => {
+      const [x, y] = spot(from + ((to - from) * i) / n), end = i === n;
+      return { left: end ? h.style.left : `${x + (dx * i) / n}%`, top: end ? h.style.top : `${y}%`, transform: `translate(-50%, -${100 + (i % 6 === 3 ? 14 : i % 3 ? 7 : 0)}%)` };
+    }), { duration: 1800, easing: 'ease-in-out', delay: 250, fill: 'backwards' });
+  }
 
   const goal = (g) => {
     const start = firstCheck(g.date), now = thisWeek(g, today)?.slice(11);
@@ -137,18 +196,23 @@ export function showGoals(el, today, kids, color, api, onClose) {
     return `<form class="gl-form"><label for="glText">${edit ? 'Change your resolution' : `In ${y}, I want to…`}</label>
         <div><input class="in" id="glText" maxlength="100" autocomplete="off" enterkeyhint="done" value="${esc(draft)}"><button class="btn">Save</button></div></form>
       <h2 class="gl-stuck">Need an idea? Tap one, then change it however you like.</h2>
-      <div class="gl-cats">${Object.keys(sets).map((c) => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>
+      <div class="gl-cats">${Object.keys(sets).map((c) => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${pic(ART[c])}${esc(c)}</button>`).join('')}</div>
       <div class="gl-ideas">${sets[cat].map(([t, q]) => `<button data-idea="${esc(t)}" aria-pressed="${t === draft}"><b>${esc(t)}</b><small>Check-in: ${esc(q)}</small></button>`).join('')}</div>`;
   };
 
   function render() {
-    const gs = who ? mine(who) : [], picking = who && (adding || edit || !gs.length);
-    if (picking && !ideas()[cat]) cat = Object.keys(ideas())[0];
-    el.innerHTML = `<div class="gl"><header>
-        ${who ? `<button class="gl-btn" data-back>${picking && gs.length ? 'Back' : 'Everyone'}</button><h1>${dot(who)}${esc(who)}</h1>` : `<h1>${y} resolutions</h1><p>Check-ins are every Sunday</p>`}
+    const gs = who ? mine(who) : [], choosing = who && (picking || !buddy(who)), writing = who && !choosing && (adding || edit || !gs.length);
+    if (writing && !ideas()[cat]) cat = Object.keys(ideas())[0];
+    const moved = who && steps(who) > seen[who] && !gs.some((g) => checkDue(g, today));
+    const top = `<header>
+        ${who ? `<button class="gl-btn" data-back>${(writing && gs.length) || (choosing && buddy(who)) ? 'Back' : 'Everyone'}</button><h1>${esc(who)}</h1>` : `<h1>${y} resolutions</h1>`}
         <div class="gl-msg" role="status">${msg ? `<span>${esc(msg)}</span>` : ''}${gone ? '<button data-undo>Undo</button>' : ''}</div>
-        <button class="gl-btn" data-close>Done</button></header>
-      <div class="gl-body">${!who ? board() : picking ? form() : `<div class="gl-goals">${gs.map(goal).join('')}</div>${gs.length < MAX ? '<button class="btn gl-add" data-add>Add another</button>' : ''}`}</div></div>`;
+        <button class="gl-btn" data-close>Done</button></header>`;
+    const goals = () => `<div class="gl-goals">${gs.map(goal).join('')}</div>
+      ${moved ? `<button class="btn gl-climb" data-climb>Watch your ${esc(BUDDIES[buddy(who)].toLowerCase().replace('t. rex', 'T. rex'))} climb!</button>` : gs.length < MAX ? '<button class="btn gl-add" data-add>Add another</button>' : ''}`;
+    el.innerHTML = `<div class="gl ${who ? '' : 'map'}">${top}
+      ${!who ? board() : choosing ? `<div class="gl-body">${chooser()}</div>` : `<div class="gl-body gl-page"><aside>${pic(buddy(who), 'gl-big', BUDDIES[buddy(who)])}<p>${steps(who) >= STEPS ? 'You made it to the top!' : `${steps(who)} of ${STEPS} steps up the ${SEASONS[season]} trail`}</p><button data-swap>Change buddy</button></aside>
+        <div>${writing ? form() : goals()}</div></div>`}</div>`;
     fresh = null;
     const input = el.querySelector('#glText');
     if (input) {
@@ -158,7 +222,7 @@ export function showGoals(el, today, kids, color, api, onClose) {
   }
   // Shown right away; if the save fails, say so (the list goes back to what's really saved).
   const save = (p) => { render(); p.catch(() => { msg = 'That didn’t save. Check the Wi-Fi and try again.'; gone = null; if (!el.hidden) render(); }); };
-  const leaveForm = () => { adding = false; edit = null; draft = ''; };
+  const leaveForm = () => { adding = false; picking = false; edit = null; draft = ''; };
   function keep() {
     const text = draft.trim();
     if (!text) { msg = 'Type a resolution or tap an idea first.'; return render(); }
@@ -176,8 +240,15 @@ export function showGoals(el, today, kids, color, api, onClose) {
     const g = api.items().find((x) => x.id === (d.id || d.edit || d.drop));
     const undo = gone;
     msg = ''; gone = null;
-    if (d.who) who = d.who;
-    else if ('back' in d) { if (!((adding || edit) && mine(who).length)) who = null; leaveForm(); }
+    if (d.who) who = d.who, seen[who] = Math.min(seen[who], steps(who));
+    else if ('back' in d) { if (!((adding || edit) && mine(who).length) && !(picking && buddy(who))) { const k = who; who = null; leaveForm(); return walk(k); } leaveForm(); }
+    else if ('swap' in d) picking = true;
+    else if ('climb' in d) { const k = who; who = null; msg = steps(k) >= STEPS ? `${k} made it to the top!` : `Nice climbing, ${k}!`; return walk(k); }
+    else if (d.buddy) {
+      const had = buddyItem(who);
+      picking = false; msg = `${BUDDIES[d.buddy]} is ready to climb!`;
+      return save(api.put({ id: `buddy-${encodeURIComponent(who)}`, list: 'goal', done: false, ...had, who, text: d.buddy, at: Date.now() }));
+    }
     else if ('add' in d) adding = true;
     else if (d.cat) cat = d.cat;
     else if (d.idea) draft = d.idea;
@@ -192,6 +263,7 @@ export function showGoals(el, today, kids, color, api, onClose) {
     render();
   };
   const close = () => { el.hidden = true; el.innerHTML = ''; el.onclick = null; onClose && onClose(); };
+  Object.keys(BUDDIES).forEach((b) => { new Image().src = `trail/${b}.webp`; }); // ready before the picker opens
   render();
   el.hidden = false;
   return close;
@@ -200,3 +272,4 @@ export function showGoals(el, today, kids, color, api, onClose) {
 // self-check: check-ins start on the first Sunday of the year, then a week after a later start
 if (firstCheck('2026-12-29') !== '2027-01-03' || firstCheck('2027-01-03') !== '2027-01-10' || firstCheck('2027-02-09') !== '2027-02-14'
   || !checkDue({ date: '2026-12-29', log: ['2027-01-03:g'] }, '2027-01-10') || checkDue({ date: '2026-12-29', log: ['2027-01-03:g'] }, '2027-01-09')) console.error('goals: bad dates');
+if (climbed([{ log: ['2027-01-03:t', '2027-01-05:g', '2027-01-10:g', '2027-04-04:g'] }, { log: ['2027-01-03:g'] }], 0) !== 2) console.error('goals: bad steps');
