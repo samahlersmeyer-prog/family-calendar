@@ -216,16 +216,20 @@
     /* The trail map fills the screen; only sky is cropped, so the trail's spots stay put */
     .gl.map { padding: 0; gap: 0; }
     .gl.map header { position: absolute; z-index: 2; inset: 1.2rem 1.6rem auto; }
-    .gl.map h1, .gl.map .gl-msg span { background: var(--bg); border-radius: 999px; padding: 0.5rem 1.4rem; font-size: 1.8rem; }
-    .gl.map .gl-msg { justify-content: flex-start; }
-    .gl-map { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .gl.map h1, .gl.map .gl-msg span { background: var(--bg); border-radius: 1.6rem; padding: 0.5rem 1.4rem; font-size: 1.8rem; }
+    .gl.map .gl-msg span { font-size: 1.5rem; }
+    .gl.map .gl-msg { position: absolute; top: calc(100% + 0.8rem); left: 0; max-width: 60%; }
+    .gl.map [data-close] { margin-left: auto; }
+    .gl-map { flex: 1; min-height: 0; position: relative; overflow: hidden; isolation: isolate; }
     .gl-scene { position: absolute; left: 0; bottom: 0; width: 100%; height: 107%; }
     .gl-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .night .gl-bg { filter: brightness(.78); }
-    .gl-flag { position: absolute; left: 81%; top: 24.5%; height: 13%; transform: translate(-50%, -100%); }
+    .gl-flag { position: absolute; left: 81%; top: 24.5%; height: 13%; transform: translate(-50%, -100%); z-index: 999; pointer-events: none; }
     #goals .gl-hiker { position: absolute; height: calc(21% * var(--s)); padding: 0; border: 0; background: none; transform: translate(-50%, -100%); transform-origin: 50% 100%; filter: drop-shadow(0 0.25rem 0.3rem rgba(40,30,20,.35)); }
     #goals .gl-hiker:active { transform: translate(-50%, -100%) scale(.95); }
-    .gl-hiker img { height: 100%; display: block; }
+    .gl-hiker > img { height: 100%; display: block; }
+    .gl-bub { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); background: #fff; border-radius: 50%; padding: 0.3rem; line-height: 0; box-shadow: 0 0.2rem 0.5rem rgba(40,30,20,.3); }
+    .gl-bub .cem { width: 1.8rem; height: 1.8rem; }
     .gl-people { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; padding: 0.6rem 1.2rem; background: var(--bg); }
     #goals .gl-person { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; background: var(--card); border: 0.15rem solid var(--line); border-radius: 1rem; padding: 0.3rem; }
     .gl-person > img, .gl-person > .gl-dot { height: 3.2rem; }
@@ -276,7 +280,7 @@
     .gl-ideas b { display: block; font-size: 1.3rem; line-height: 1.25; }
     .gl-ideas small { display: block; margin-top: 0.3rem; font-size: 1.05rem; font-weight: 600; color: var(--muted); }
     @media (max-aspect-ratio: 1/1) {
-      .gl.map { overflow-y: auto; } .gl.map header { position: static; padding: 1rem; } .gl.map h1 { padding: 0; }
+      .gl.map { overflow-y: auto; } .gl.map header { position: static; padding: 1rem; } .gl.map h1 { padding: 0; font-size: 1.6rem; } .gl.map header { gap: 0.5rem; } .gl.map .gl-msg { position: static; max-width: none; } .gl.map .gl-msg span { padding: 0; } #goals .gl.map .gl-btn { font-size: 1rem; padding: 0.5rem 0.9rem; }
       .gl-map { flex: none; } .gl-scene { position: relative; height: auto; aspect-ratio: 16 / 9; }
       .gl-people { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
       .gl-buddies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -446,6 +450,6 @@
   <div id="photos" hidden></div>
   <div id="goals" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=56"></script>
+  <script type="module" src="tv.js?v=57"></script>
 </body>
 </html>
