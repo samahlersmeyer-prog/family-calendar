@@ -140,7 +140,9 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await page.clock.setFixedTime(new Date('2026-12-29T18:00:00-05:00'));
   await page.goto('/tv/');
   await page.getByRole('button', { name: 'Make your 2027 resolutions' }).click();
-  await page.locator('[data-who="Josie"]').click();
+  await page.locator('.gl-person[data-who="Josie"]').click();
+  for (const i of await page.locator('.gl-buddies img').all()) await expect.poll(() => i.evaluate((x) => x.naturalWidth)).toBeGreaterThan(0);
+  await page.locator('[data-buddy="capybara"]').click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toContainText('tap an idea first');
   await page.locator('[data-cat="Faith"]').click();
@@ -153,12 +155,19 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await page.clock.setFixedTime(new Date('2027-01-03T18:00:00-05:00'));
   await page.reload();
   await page.getByRole('button', { name: 'Resolution check-in: 1 to go' }).click();
-  await page.locator('[data-who="Josie"]').click();
+  await expect(page.locator('[data-hiker="Josie"] img')).toHaveAttribute('src', 'trail/capybara.webp');
+  await page.locator('.gl-person[data-who="Josie"]').click();
   await expect(page.getByText('Who did you pray for this week?')).toBeVisible();
   await page.locator('[data-face="g"]').click();
   await page.locator('[data-face="t"]').click(); // changing it doesn't add a second one
   await expect(page.locator('.gl-tip')).toBeVisible();
   await expect(page.locator('.gl-past img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Watch your capybara climb!' }).click(); // a tough week still moves up
+  await expect(page.getByRole('button', { name: 'Josie, 1 of 10 steps' })).toBeVisible();
+  await page.locator('.gl-person[data-who="Josie"]').click();
+  await page.getByRole('button', { name: 'Change buddy' }).click();
+  await page.locator('[data-buddy="unicorn"]').click();
+  await expect(page.locator('.gl-big')).toHaveAttribute('src', 'trail/unicorn.webp');
   await page.getByRole('button', { name: 'Make it easier' }).click();
   await page.locator('#glText').fill('Pray for <b>Mom</b>');
   await page.locator('#glText').press('Enter');
