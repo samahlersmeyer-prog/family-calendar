@@ -179,4 +179,15 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await expect(page.locator('.gl-goal')).toHaveCount(1);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: '2027 resolutions', exact: true })).toBeVisible();
+
+  // the practice climb runs without saving, and stopping it puts everything back
+  await page.getByRole('button', { name: '2027 resolutions', exact: true }).click();
+  const saved = await page.evaluate(() => sessionStorage.items);
+  await page.getByRole('button', { name: 'See how it works' }).click();
+  await expect(page.locator('[data-hiker]')).toHaveCount(4); // everyone, even without a buddy yet
+  await expect(page.getByRole('button', { name: 'Josie, 2 of 10 steps' })).toBeVisible({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('[data-hiker]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Josie, 1 of 10 steps' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.items)).toBe(saved);
 });

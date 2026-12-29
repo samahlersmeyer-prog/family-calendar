@@ -8,7 +8,7 @@ import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YO
 import { decryptJSON } from '../lib/crypto.js?v=53';
 import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=53';
 import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=53';
-import { goalChip, showGoals } from './goals.js?v=2';
+import { goalChip, showGoals } from './goals.js?v=3';
 import { LUNCH } from './lunch.js?v=1';
 import { birthdayChip, showBirthday } from './birthday.js?v=1';
 import { maxChip, showMaxBday } from './max-bday.js?v=1';
