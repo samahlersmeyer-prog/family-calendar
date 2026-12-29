@@ -8,7 +8,7 @@ import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YO
 import { decryptJSON } from '../lib/crypto.js?v=53';
 import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=53';
 import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=53';
-import { adventChip, showAdvent } from './advent.js?v=2';
+import { goalChip, showGoals } from './goals.js?v=1';
 import { LUNCH } from './lunch.js?v=1';
 import { birthdayChip, showBirthday } from './birthday.js?v=1';
 import { maxChip, showMaxBday } from './max-bday.js?v=1';
@@ -381,7 +381,7 @@ function paint() {
       <div class="col">
         <h2><b>Today</b></h2>
         <div class="list" id="today">
-          <div class="pills">${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}${birthdayChip(today)}${maxChip(today)}${xmasChip(today)}${adventChip(today, (k) => kidColor(k, kidsOf()))}${lunchChip(today)}${coloringChip()}${countdownChips(today)}${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}</div>
+          <div class="pills">${dinner(today) ? `<span class="banner meal">${emo('1f37d')}Dinner: ${esc(dinner(today))}</span>` : ''}${birthdayChip(today)}${maxChip(today)}${xmasChip(today)}${goalChip(S.items, today)}${lunchChip(today)}${coloringChip()}${countdownChips(today)}${banners.map((e) => `<span class="banner">${esc(e.title)}</span>`).join('')}</div>
           ${timed.length ? timed.map((e) => evCard(e, nowWall)).join('') : `<div class="empty">${banners.length ? 'Nothing else planned today' : 'Nothing planned today 🎉'}</div>`}
         </div>
       </div>
@@ -420,15 +420,15 @@ function paint() {
   if (pk) pk.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); S.pickFor = null; S.picked = []; paint(); };
   document.querySelectorAll('[data-mode]').forEach((el) => (el.onclick = (ev) => { ev.stopPropagation(); S.modePick = { mode: el.dataset.mode, until: Date.now() + 2 * 3600 * 1000 }; paint(); }));
   const bd = $('[data-bday]');
-  if (bd) bd.onclick = (ev) => { ev.stopPropagation(); adventClose = showBirthday($('#bday'), todayWall(), () => { adventClose = null; paint(); }); };
+  if (bd) bd.onclick = (ev) => { ev.stopPropagation(); overlayClose = showBirthday($('#bday'), todayWall(), () => { overlayClose = null; paint(); }); };
   const mb = $('[data-maxbday]');
-  if (mb) mb.onclick = (ev) => { ev.stopPropagation(); adventClose = showMaxBday($('#bday'), todayWall(), () => { adventClose = null; paint(); }); };
+  if (mb) mb.onclick = (ev) => { ev.stopPropagation(); overlayClose = showMaxBday($('#bday'), todayWall(), () => { overlayClose = null; paint(); }); };
   const xm = $('[data-xmas]');
-  if (xm) xm.onclick = (ev) => { ev.stopPropagation(); adventClose = showXmas($('#bday'), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); }); };
+  if (xm) xm.onclick = (ev) => { ev.stopPropagation(); overlayClose = showXmas($('#bday'), (k) => kidColor(k, kidsOf()), () => { overlayClose = null; paint(); }); };
   const cb = $('[data-coloring]');
-  if (cb) cb.onclick = (ev) => { ev.stopPropagation(); adventClose = showColoring($('#bday'), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); }); };
-  const ad = $('[data-advent]');
-  if (ad) ad.onclick = (ev) => { ev.stopPropagation(); openAdvent(); };
+  if (cb) cb.onclick = (ev) => { ev.stopPropagation(); overlayClose = showColoring($('#bday'), (k) => kidColor(k, kidsOf()), () => { overlayClose = null; paint(); }); };
+  const gl = $('[data-goals]');
+  if (gl) gl.onclick = (ev) => { ev.stopPropagation(); openGoals(); };
   const si = $('#signin');
   if (si) si.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); startPairing(); };
   const pb = $('#photoBtn');
@@ -438,12 +438,17 @@ function paint() {
   fit();
 }
 
-/* Advent tree: closes itself after 3 minutes without a tap. */
-let adventClose = null;
-function openAdvent() {
-  adventClose = showAdvent($('#advent'), todayWall(), (k) => kidColor(k, kidsOf()), () => { adventClose = null; paint(); });
+/* Full-screen extras (resolutions, birthdays, coloring) close themselves after 3 minutes without a tap. */
+let overlayClose = null;
+function openGoals() {
+  const api = {
+    items: () => S.items,
+    put: (i) => { S.items = [...S.items.filter((x) => x.id !== i.id), i]; return cloud.putItem(S.space, i); },
+    del: (id) => { S.items = S.items.filter((x) => x.id !== id); return cloud.delItem(S.space, id); },
+  };
+  overlayClose = showGoals($('#goals'), todayWall(), kidsOf(), (k) => kidColor(k, kidsOf()), api, () => { overlayClose = null; paint(); });
 }
-setInterval(() => { if (adventClose && Date.now() - lastTouch > 3 * 60e3) adventClose(); }, 30e3);
+setInterval(() => { if (overlayClose && Date.now() - lastTouch > 3 * 60e3) overlayClose(); }, 30e3);
 
 /* ---------- pairing: show private events without Google sign-in ---------- */
 let pairUnsub = null;
@@ -472,6 +477,7 @@ async function startPairing() {
 // Photos are added in the app under Settings → Kitchen display. Swipe or use the arrows to look through them; tap to go back.
 let lastTouch = Date.now(), photoNow = false, deck = [], deckAt = -1, deckDay = '', photoTimer;
 document.addEventListener('pointerdown', (ev) => { lastTouch = Date.now(); if (!ev.target.closest('#photoBtn')) photoNow = false; }, true);
+document.addEventListener('input', () => { lastTouch = Date.now(); }, true); // typing counts as using the screen
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // The date a photo was taken rides in its id ("t2014-12-05_…"), so the database rules didn't need to change.
 const takenOf = (p) => (/^t(\d{4}-\d\d-\d\d)_/.exec(p.id) || [])[1] || '';
@@ -495,7 +501,7 @@ function photoQuiet(nowWall) {
 function slideshow(step = 1, byHand = false) {
   clearTimeout(photoTimer); photoTimer = setTimeout(slideshow, 15e3); // a photo you flipped to gets its full 15 seconds
   const el = $('#photos'), nowWall = utcToWall(new Date()), today = nowWall.slice(0, 10);
-  const on = !adventClose && S.photos.length && (Date.now() - lastTouch > 5 * 60e3 ? !photoQuiet(nowWall) : photoNow);
+  const on = !overlayClose && S.photos.length && (Date.now() - lastTouch > 5 * 60e3 ? !photoQuiet(nowWall) : photoNow);
   if (!on) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
   const p = nextPhoto(today, step), t = fmtTime(nowWall), taken = takenOf(p);
   const w = (S.wx || []).find((x) => x.day === today), [, icon] = w ? WX_CODES.find(([cs]) => cs.includes(w.code)) || [0, '🌡️'] : [];
