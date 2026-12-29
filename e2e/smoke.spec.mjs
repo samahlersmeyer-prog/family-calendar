@@ -123,3 +123,51 @@ test('photos: swipe and arrows flip, tap closes', async ({ page }) => {
   await page.touchscreen.tap(width / 2, height * 0.3);
   await expect(page.locator('#photos')).toBeHidden();
 });
+
+test('resolutions: pick an idea, check in on Sunday, get help on a tough week', async ({ page }) => {
+  await page.addInitScript(() => {
+    const items = JSON.parse(sessionStorage.items || '[]'), keep = () => { sessionStorage.items = JSON.stringify(items); };
+    const off = () => () => {};
+    localStorage.setItem('fc:tvSpace', 'testspace1234567890');
+    globalThis.__CLOUD_MOCK__ = {
+      onUser: (cb) => cb(null), displayUid: async () => null, getSpace: async () => ({ calendars: [], kids: ['Max', 'Josie'] }),
+      watchSpace: off, watchEvents: (s, x, cb) => { cb([]); return () => {}; }, watchRides: off, watchPhotos: off,
+      watchItems: (s, cb) => { cb([...items]); return () => {}; },
+      putItem: async (s, i) => { const n = items.findIndex((x) => x.id === i.id); if (n < 0) items.push(i); else items[n] = i; keep(); },
+      delItem: async (s, id) => { items.splice(items.findIndex((x) => x.id === id), 1); keep(); },
+    };
+  });
+  await page.clock.setFixedTime(new Date('2026-12-29T18:00:00-05:00'));
+  await page.goto('/tv/');
+  await page.getByRole('button', { name: 'Make your 2027 resolutions' }).click();
+  await page.locator('[data-who="Josie"]').click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toContainText('tap an idea first');
+  await page.locator('[data-cat="Faith"]').click();
+  await page.locator('[data-idea="Pray for one person every night"]').click();
+  await expect(page.locator('#glText')).toHaveValue('Pray for one person every night');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toContainText('Sunday, January 3');
+  await expect(page.locator('[data-face]')).toHaveCount(0); // no check-in before the year starts
+
+  await page.clock.setFixedTime(new Date('2027-01-03T18:00:00-05:00'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Resolution check-in: 1 to go' }).click();
+  await page.locator('[data-who="Josie"]').click();
+  await expect(page.getByText('Who did you pray for this week?')).toBeVisible();
+  await page.locator('[data-face="g"]').click();
+  await page.locator('[data-face="t"]').click(); // changing it doesn't add a second one
+  await expect(page.locator('.gl-tip')).toBeVisible();
+  await expect(page.locator('.gl-past img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Make it easier' }).click();
+  await page.locator('#glText').fill('Pray for <b>Mom</b>');
+  await page.locator('#glText').press('Enter');
+  await expect(page.locator('.gl-goal h2')).toHaveText('Pray for <b>Mom</b>');
+  await expect(page.locator('.gl-past img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Take it off' }).click();
+  await expect(page.locator('.gl-goal')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.gl-goal')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: '2027 resolutions', exact: true })).toBeVisible();
+});
