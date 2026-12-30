@@ -4,7 +4,7 @@
 // ten steps reach the flag, and every season is a fresh climb. Art is in tv/trail/ (drawn with Gemini).
 // Saved with the family's lists (list 'goal'), one item per resolution. `date` is the day it was made and `log` holds
 // one check-in a week, like "2027-01-03:g". From Dec 26 the screen moves on to next year's resolutions.
-import { addDays, dow } from '../lib/tz.js?v=53';
+import { addDays, dow } from '../lib/tz.js?v=54';
 
 const MAX = 3;
 const FACES = { g: ['1f604', 'Great'], o: ['1f642', 'Okay'], t: ['1f62c', 'Tough'] };
