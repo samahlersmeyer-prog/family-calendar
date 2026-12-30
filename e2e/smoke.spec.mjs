@@ -197,9 +197,9 @@ test('countdowns: a birthday that just passed is off, one coming up shows', asyn
     const off = () => () => {}, ev = (id, title, d) => ({ id, title, cal: 'friends', start: d, end: '', allDay: true, countdown: true, shared: true });
     localStorage.setItem('fc:tvSpace', 'testspace1234567890');
     globalThis.__CLOUD_MOCK__ = { onUser: (cb) => cb(null), displayUid: async () => null, getSpace: async () => ({ calendars: [], kids: ['Max'] }), watchSpace: off, watchRides: off, watchPhotos: off, watchItems: off,
-      watchEvents: (s, x, cb) => { cb([ev('a', 'Max birthday', '2027-12-28'), ev('b', 'Tom birthday', '2027-05-23')]); return () => {}; } };
+      watchEvents: (s, x, cb) => { cb([ev('a', 'Max birthday', '2027-12-28'), ev('b', 'Emily birthday', '2027-01-27')]); return () => {}; } };
   });
   await page.clock.setFixedTime(new Date('2026-12-29T18:00:00-05:00'));
   await page.goto('/tv/');
-  await expect(page.locator('.banner.cd')).toHaveText(/Tom birthday 145 days/);
+  await expect(page.locator('.banner.cd')).toHaveText(/Mom birthday 29 days/);
 });
