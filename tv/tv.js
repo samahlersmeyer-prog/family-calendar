@@ -3,19 +3,19 @@
 // Shows practices plus everything relatives see (add ?practices=0 for a relative's screen);
 // To include the Family calendar and 🔒 events (matching Alexa), tap the 🔒 line: the screen shows a code
 // that Sam or Emily type in Settings on their phone. No Google sign-in needed on the Echo.
-import { initCloud } from '../lib/cloud.js?v=53';
-import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB, PICK_EXTRA, setChoreDay, choresFor } from '../lib/chores.js?v=53';
-import { decryptJSON } from '../lib/crypto.js?v=53';
-import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=53';
-import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=53';
-import { goalChip, showGoals } from './goals.js?v=3';
+import { initCloud } from '../lib/cloud.js?v=54';
+import { itemDone, dueToday, choreIconImg, autoMode, tickItem, starsThisWeek, YOU_PICK, SUNDAY_CHORES, CHORE_LIB, PICK_EXTRA, setChoreDay, choresFor } from '../lib/chores.js?v=54';
+import { decryptJSON } from '../lib/crypto.js?v=54';
+import { expandAll, countdowns, kindOf, KIDS, kidColor, calKid, titleKid } from '../lib/events.js?v=54';
+import { weatherFor, isOutdoor, leaveBy } from '../lib/trip.js?v=54';
+import { goalChip, showGoals } from './goals.js?v=4';
 import { LUNCH } from './lunch.js?v=1';
 import { birthdayChip, showBirthday } from './birthday.js?v=1';
 import { maxChip, showMaxBday } from './max-bday.js?v=1';
 import { coloringChip, showColoring } from './coloring.js?v=8';
 import { momChip, showMomBday } from './mom-bday.js?v=1';
 import { xmasChip, showXmas } from './christmas.js?v=1';
-import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=53';
+import { todayWall, utcToWall, addDays, addMinutes, diffMinutes, dow } from '../lib/tz.js?v=54';
 
 const RAW = 'https://raw.githubusercontent.com/samahlersmeyer-prog/family-calendar/main/';
 const FRIENDS = { id: 'friends', name: 'Family & Friends', color: '#0891b2' };
@@ -302,8 +302,7 @@ const dayPills = (d) => { const p = (LUNCH[d] ? `<span class="banner meal">${emo
 function countdownChips(today) {
   const all = expandAll(S.events, S.feeds);
   // On the kids' kitchen screen Emily is Mom (relatives see her name in the app).
-  // A yearly one that just passed (Max's birthday, 364 days) stays off until it's within 300 days
-  return countdowns(all, today).filter((c) => c.days <= 300).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title.replace(/^Emily\b/, 'Mom'))} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
+  return countdowns(all, today).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title.replace(/^Emily\b/, 'Mom'))} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
 }
 
 /* One small seasonal touch in the bottom-left corner */

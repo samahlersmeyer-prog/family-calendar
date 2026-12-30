@@ -225,3 +225,14 @@ test('mom’s birthday: only on Jan 27, five hens hatch five kids, then the hous
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#bday')).toBeHidden();
 });
+
+test('countdowns: same rule on the calendar app and the display', async ({ page }) => {
+  await page.goto('/privacy.html');
+  const run = (today) => page.evaluate(async (t) => {
+    const { countdowns } = await import('/lib/events.js');
+    const ev = (id, title, start) => ({ id, title, start, countdown: true });
+    return countdowns([ev('a', 'Max birthday', '2027-12-28'), ev('b', 'Emily birthday', '2027-01-27')], t).map((c) => `${c.title} ${c.days}`);
+  }, today);
+  expect(await run('2026-12-29')).toEqual(['Emily birthday 29']);
+  expect(await run('2027-03-10')).toEqual(['Max birthday 293']);
+});
