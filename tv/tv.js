@@ -300,7 +300,8 @@ const dayPills = (d) => { const p = (LUNCH[d] ? `<span class="banner meal">${emo
 /* Countdowns ("Tom's Birthday · 145 days") for events marked "Count down" in the app */
 function countdownChips(today) {
   const all = expandAll(S.events, S.feeds);
-  return countdowns(all, today).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
+  // a yearly one that just passed (Max's birthday, 364 days) stays off until it's within 300 days
+  return countdowns(all, today).filter((c) => c.days <= 300).map((c) => `<span class="banner cd">${emo('1f389')}${esc(c.title)} <b>${c.days === 0 ? 'today!' : c.days === 1 ? 'tomorrow' : `${c.days} days`}</b></span>`).join('');
 }
 
 /* One small seasonal touch in the bottom-left corner */
