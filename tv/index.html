@@ -380,6 +380,51 @@
     @media (prefers-reduced-motion: reduce) { .bdchip, .gift, .bd-title span, .bd-big span, .flame { animation: none; } }
     @media (max-aspect-ratio: 1/1) { .bd-big { font-size: 3.2rem; } .bd-title { font-size: 2.2rem; } }
 
+    /* Mom's birthday (tv/mom-bday.js) reuses the #bday overlay */
+    .momchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; background: #8a2f3c; box-shadow: 0 0.15rem 0.8rem rgba(138,47,60,.45); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .momchip img { height: 1.7rem; margin: -0.3rem 0; }
+    .momchip:active { transform: scale(.96); }
+    #bday.mom { background: #cfd8ee; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    #bday.mom img { pointer-events: none; }
+    .mom-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .mom-sun { opacity: 0; transition: opacity 1.2s ease-out; }
+    #bday.mom.lit .mom-sun { opacity: 1 !important; }
+    #bday.mom .bd-close { z-index: 5; background: #fff8ec; border-color: #8a2f3c; color: #6d2130; min-height: 2.75rem; }
+    .mom-sign { position: absolute; z-index: 3; top: 1.2rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 18rem); padding: 0.7rem 2rem 0.8rem; border-radius: 1rem; background: #fff8ec; color: #6d2130; text-align: center; box-shadow: 0 0.4rem 1.4rem rgba(40,20,50,.28); }
+    .mom-sign h1 { margin: 0; font-size: 2.2rem; line-height: 1.15; font-weight: 900; letter-spacing: -0.02em; text-wrap: balance; }
+    .mom-sign p { margin: 0.15rem 0 0; font-size: 1.2rem; font-weight: 600; color: #4c3a42; text-wrap: balance; }
+    .mom-row { position: absolute; z-index: 1; left: 2%; right: 2%; bottom: 3.5%; display: flex; justify-content: space-around; transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.65,0,.35,1); }
+    .mom-nest { position: relative; flex: 0 1 15rem; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: #4c3a42; cursor: pointer; touch-action: manipulation; }
+    .mom-nest:focus-visible { outline: 0.25rem solid #8a2f3c; outline-offset: 0.3rem; border-radius: 1rem; }
+    .mom-nest img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; }
+    .mom-hen { z-index: 2; transition: transform .5s cubic-bezier(.65,0,.35,1); animation: momcluck 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -0.7s); }
+    .mom-nest:active .mom-hen { filter: brightness(.92); }
+    .mom-egg, .mom-kid { opacity: 0; }
+    .mom-nest.egg .mom-hen { animation: none; transform: translate(-34%, 4%) scale(.42); }
+    .mom-nest.egg .mom-egg { opacity: 1; transform: scale(.66); animation: momegg .28s ease-in-out .45s 3 alternate; }
+    .mom-nest.hatched .mom-egg { opacity: 0; animation: none; }
+    .mom-nest.hatched .mom-kid { opacity: 1; animation: mompop .42s cubic-bezier(.2,.8,.2,1); }
+    .mom-tag { position: absolute; z-index: 3; left: 50%; bottom: -0.7rem; transform: translateX(-50%); width: max-content; max-width: 108%; padding: 0.3rem 0.8rem; border-radius: 0.6rem; background: #fff8ec; font-size: 1.05rem; font-weight: 600; line-height: 1.2; box-shadow: 0 0.2rem 0.6rem rgba(40,20,50,.25); opacity: 0; }
+    .mom-tag b { display: block; color: #8a2f3c; font-size: 1.2rem; }
+    .mom-nest.hatched .mom-tag { opacity: 1; transition: opacity .3s ease-out .35s; }
+    .mom-party { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+    .mom-party img { position: absolute; bottom: 0; opacity: 0; transform: translateY(12%); transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s ease-out; }
+    #bday.mom.lit .mom-party img { opacity: 1; transform: none; }
+    .mom-dad { left: 0.5%; height: 33%; }
+    .mom-dogs { right: 0.5%; height: 30%; margin-bottom: 1%; transition-delay: .12s !important; }
+    .mom-cake { left: 50%; margin-left: -6rem; width: 9.5rem; margin-bottom: 1%; transition-delay: .24s !important; }
+    .mom-flowers { left: 50%; margin-left: 4rem; width: 6.5rem; margin-bottom: 1.5%; transition-delay: .32s !important; }
+    #bday.mom.lit .mom-row { transform: translateY(-52%) scale(.76); }
+    #bday.mom.lit .mom-tag, #bday.mom.lit .mom-hen { opacity: 0; transition: opacity .2s; }
+    @keyframes momcluck { 0%, 86%, 100% { transform: none; } 90% { transform: rotate(-3deg) scaleY(.97); } 95% { transform: rotate(2deg); } }
+    @keyframes momegg { from { transform: scale(.66) rotate(-7deg); } to { transform: scale(.66) rotate(7deg); } }
+    @keyframes mompop { from { transform: translateY(12%) scale(.7); opacity: 0; } }
+    @media (max-aspect-ratio: 1/1) {
+      .mom-sign { top: 5rem; max-width: calc(100% - 2rem); width: 100%; box-sizing: border-box; padding: 0.6rem 1rem; } .mom-sign h1 { font-size: 1.7rem; } .mom-sign p { font-size: 1.05rem; }
+      .mom-row { flex-wrap: wrap; justify-content: center; gap: 1.6rem 2%; bottom: 3%; } .mom-nest { flex: 0 0 31%; } .mom-tag { font-size: 0.85rem; padding: 0.25rem 0.5rem; } .mom-tag b { font-size: 1rem; }
+      .mom-dad, .mom-dogs { height: 22%; } .mom-cake { width: 8rem; margin-left: -4rem; } .mom-flowers { display: none; } #bday.mom.lit .mom-row { transform: translateY(-62%) scale(.85); }
+    }
+    @media (prefers-reduced-motion: reduce) { .mom-hen, .mom-nest img { animation: none !important; } .mom-row, .mom-nest img, .mom-party img { transition: opacity .2s !important; } }
     /* Max's birthday (tv/max-bday.js) and Christmas (tv/christmas.js) reuse the #bday overlay */
     .mxchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; cursor: pointer; background: linear-gradient(90deg, #0c2340, #e31937); box-shadow: 0 0.15rem 0.8rem rgba(227,25,55,.5); animation: bdpulse 1.6s ease-in-out infinite; display: inline-flex; align-items: center; gap: 0.4rem; }
     .xmchip { font: inherit; font-weight: 800; font-size: 1rem; border: 0; color: #fff; cursor: pointer; background: linear-gradient(90deg, #1f6b3a, #c8102e); box-shadow: 0 0.15rem 0.8rem rgba(200,16,46,.5); animation: bdpulse 1.6s ease-in-out infinite; }
@@ -450,6 +495,6 @@
   <div id="photos" hidden></div>
   <div id="goals" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=59"></script>
+  <script type="module" src="tv.js?v=60"></script>
 </body>
 </html>

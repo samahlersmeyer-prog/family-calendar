@@ -203,3 +203,25 @@ test('countdowns: a birthday that just passed is off, one coming up shows', asyn
   await page.goto('/tv/');
   await expect(page.locator('.banner.cd')).toHaveText(/Mom birthday 29 days/);
 });
+
+test('mom’s birthday: only on Jan 27, five hens hatch five kids, then the house lights up', async ({ page }) => {
+  await page.addInitScript(() => {
+    const off = () => () => {};
+    localStorage.setItem('fc:tvSpace', 'testspace1234567890');
+    globalThis.__CLOUD_MOCK__ = { onUser: (cb) => cb(null), displayUid: async () => null, getSpace: async () => ({ calendars: [], kids: ['Max'] }), watchSpace: off, watchRides: off, watchPhotos: off, watchItems: off,
+      watchEvents: (s, x, cb) => { cb([]); return () => {}; } };
+  });
+  await page.clock.setFixedTime(new Date('2027-01-26T18:00:00-05:00'));
+  await page.goto('/tv/');
+  await expect(page.locator('.pills')).toBeVisible();
+  await expect(page.locator('[data-mombday]')).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2027-01-27T07:00:00-05:00'));
+  await page.reload();
+  await page.locator('[data-mombday]').click();
+  for (const hen of ['White', 'Black', 'Speckled', 'Red', 'Yellow']) await page.getByRole('button', { name: `${hen} hen` }).click();
+  await expect(page.getByRole('heading', { name: 'Happy birthday, Mom!' })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('button', { name: 'Junie: A chick to cuddle' })).toBeVisible();
+  expect(await page.evaluate(() => [...document.querySelectorAll('#bday img')].filter((i) => !i.naturalWidth).length)).toBe(0);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#bday')).toBeHidden();
+});
