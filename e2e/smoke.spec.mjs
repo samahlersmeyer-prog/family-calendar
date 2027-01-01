@@ -146,7 +146,11 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toContainText('tap an idea first');
   await page.locator('[data-cat="Faith"]').click();
-  await page.locator('[data-idea="Pray for one person every night"]').click();
+  await page.locator('[data-idea="Say a bedtime prayer out loud"]').click(); // Josie gets the little-kid ideas, each with a number
+  await expect(page.locator('#glText')).toHaveValue('Say a bedtime prayer out loud');
+  await expect(page.locator('[data-per="6"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#glText').fill('Pray for one person every night');
+  await page.locator('[data-per="0"]').click();
   await expect(page.locator('#glText')).toHaveValue('Pray for one person every night');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toContainText('Sunday, January 3');
@@ -157,7 +161,7 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await page.getByRole('button', { name: 'Resolution check-in: 1 to go' }).click();
   await expect(page.locator('[data-hiker="Josie"] img')).toHaveAttribute('src', 'trail/capybara.webp');
   await page.locator('.gl-person[data-who="Josie"]').click();
-  await expect(page.getByText('Who did you pray for this week?')).toBeVisible();
+  await expect(page.getByText('How did it go this week?')).toBeVisible();
   await page.locator('[data-face="g"]').click();
   await page.locator('[data-face="t"]').click(); // changing it doesn't add a second one
   await expect(page.locator('.gl-tip')).toBeVisible();
@@ -169,6 +173,7 @@ test('resolutions: pick an idea, check in on Sunday, get help on a tough week', 
   await page.locator('[data-buddy="unicorn"]').click();
   await expect(page.locator('.gl-big')).toHaveAttribute('src', 'trail/unicorn.webp');
   await page.getByRole('button', { name: 'Make it easier' }).click();
+  await page.locator('[data-per="0"]').click();
   await page.locator('#glText').fill('Pray for <b>Mom</b>');
   await page.locator('#glText').press('Enter');
   await expect(page.locator('.gl-goal h2')).toHaveText('Pray for <b>Mom</b>');
@@ -235,4 +240,45 @@ test('countdowns: same rule on the calendar app and the display', async ({ page 
   }, today);
   expect(await run('2026-12-29')).toEqual(['Emily birthday 29']);
   expect(await run('2027-03-10')).toEqual(['Max birthday 293']);
+});
+
+test('resolution race: tick days, hit the number to move up, miss and stay put, stakes on the board', async ({ page }) => {
+  await page.addInitScript(() => {
+    const goal = (who, n, log) => ({ id: who, list: 'goal', who, text: 'Read', days: [n], date: '2026-12-30', log, at: 1, done: false });
+    const buddy = (who, text) => ({ id: `buddy-${who}`, list: 'goal', who, text, at: 1, done: false });
+    sessionStorage.items ||= JSON.stringify([goal('Max', 3, ['2027-01-03:3/13']), goal('Josie', 2, ['2027-01-03:2/02']), buddy('Max', 'fox'), buddy('Josie', 'capybara')]);
+    const items = JSON.parse(sessionStorage.items), keep = () => { sessionStorage.items = JSON.stringify(items); }, off = () => () => {};
+    localStorage.setItem('fc:tvSpace', 'testspace1234567890');
+    globalThis.__CLOUD_MOCK__ = { onUser: (cb) => cb(null), displayUid: async () => null, getSpace: async () => ({ calendars: [], kids: ['Max', 'Josie'] }),
+      watchSpace: off, watchEvents: (s, x, cb) => { cb([]); return () => {}; }, watchRides: off, watchPhotos: off, watchItems: (s, cb) => { cb([...items]); return () => {}; },
+      putItem: async (s, i) => { const n = items.findIndex((x) => x.id === i.id); if (n < 0) items.push(i); else items[n] = i; keep(); }, delItem: async () => {} };
+  });
+  await page.clock.setFixedTime(new Date('2027-01-10T18:00:00-05:00')); // Sunday: Saturday can still be ticked, Friday can't
+  await page.goto('/tv/');
+  await page.getByRole('button', { name: '2027 resolutions: Josie leads' }).click();
+  await expect(page.locator('[data-stakes]')).toContainText('Josie hit it; Max missed');
+  await page.locator('[data-stakes]').click();
+  await page.locator('[data-stake="hit"]').first().click();
+  await page.getByRole('button', { name: 'Everyone' }).click();
+  await expect(page.locator('[data-stakes]')).toContainText('Pick the Friday movie');
+  await page.locator('.gl-person[data-who="Max"]').click();
+  await expect(page.locator('[data-tick]')).toHaveCount(2);
+  await page.locator('[data-tick="2027-01-09"]').click(); // Saturday makes three
+  await page.getByRole('button', { name: 'Watch your fox climb!' }).click();
+  await expect(page.getByRole('button', { name: 'Max, 1 of 10 steps' })).toBeVisible();
+  await expect(page.locator('[data-stakes]')).toContainText('Max, Josie hit it');
+
+  // a new number can't shrink a week that already has a tick
+  await page.locator('.gl-person[data-who="Max"]').click();
+  await page.locator('[data-tick="2027-01-10"]').click();
+  await page.getByRole('button', { name: 'Change it' }).click();
+  await page.locator('[data-per="1"]').click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toContainText('new number starts Sunday');
+  await expect(page.locator('.gl-score')).toContainText('1 of 3');
+
+  // everything saved fits what the database accepts
+  const items = JSON.parse(await page.evaluate(() => sessionStorage.items));
+  const ok = ['id', 'list', 'text', 'who', 'done', 'doneOn', 'repeat', 'days', 'by', 'at', 'log', 'date'];
+  for (const i of items) { expect(Object.keys(i).filter((k) => !ok.includes(k))).toEqual([]); expect((i.log || []).length).toBeLessThan(60); }
 });
