@@ -260,6 +260,22 @@
     #goals .gl-faces [aria-pressed="true"] { border-color: #15803d; background: color-mix(in srgb, #22c55e 18%, var(--bg)); }
     .gl-faces .pop .cem { animation: glpop 180ms cubic-bezier(.34,1.56,.64,1); }
     @keyframes glpop { 50% { transform: scale(1.18); } }
+    .gl-score { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--muted); } .gl-score b { font-size: 1.8rem; font-weight: 900; color: var(--ink); }
+    .gl-week { display: flex; gap: 0.4rem; }
+    .gl-week > * { flex: 1 1 0; min-width: 0; min-height: 4.2rem; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.4rem 0; border-radius: 0.7rem; background: var(--soft); font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+    #goals .gl-week button { flex: 2.2 1 0; border: 0.2rem solid #15803d; border-radius: 0.7rem; background: var(--bg); font-size: 1.5rem; font-weight: 900; }
+    .gl-week small { font-size: 0.95rem; font-weight: 700; }
+    .gl-week .on, #goals .gl-week [aria-pressed="true"] { background: #15803d; color: #fff; }
+    .gl-week .past { opacity: .55; }
+    .gl-bar { display: block; height: 0.5rem; margin: 0.25rem 0.3rem 0; border-radius: 1rem; overflow: hidden; background: var(--line); }
+    .gl-bar i { display: block; height: 100%; background: #16a34a; transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+    .gl-person b .cem { height: 1.4rem; width: auto; }
+    #goals .gl-stakes { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; padding: 0.5rem 1.4rem; border: 0; background: var(--bg); text-align: left; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+    .gl-stakes .cem { flex: none; width: 1.8rem; height: 1.8rem; } .gl-stakes i { display: inline-block; width: 1.4rem; }
+    .gl-per { border: 0; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; } .gl-per legend { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.4rem; }
+    #goals .gl-per button { min-width: 3.2rem; min-height: 3.2rem; padding: 0.4rem 0.9rem; border: 0.15rem solid var(--line); border-radius: 0.9rem; background: var(--card); font-size: 1.2rem; font-weight: 800; }
+    #goals .gl-per [aria-pressed="true"] { background: #15803d; border-color: #15803d; color: #fff; }
+    .gl-own { display: flex; gap: 0.6rem; align-items: center; } .gl-own .in { flex: 1; min-width: 0; margin: 0; font-size: max(16px, 1.15rem); }
     .gl-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem; }
     .gl-past { flex: 1 0 100%; display: flex; gap: 0.3rem; }
     .gl-past img { width: 1.5rem; height: 1.5rem; }
@@ -271,9 +287,9 @@
     .gl-form .in { margin: 0.6rem 0; flex: 1; min-width: 0; font-size: max(16px, 1.4rem); }
     .gl-stuck { margin: 0.6rem 0 0.7rem; font-size: 1.25rem; font-weight: 700; }
     .gl-cats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
-    #goals .gl-cats button { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; font-size: 1.05rem; font-weight: 800; border: 0; border-radius: 1rem; padding: 0.6rem 0.9rem; min-height: 44px; background: var(--soft); }
+    #goals .gl-cats button { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; font-size: 1rem; font-weight: 800; border: 0; border-radius: 1rem; padding: 0.5rem 0.7rem; min-height: 44px; background: var(--soft); }
     #goals .gl-cats [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-    .gl-cats img { height: 3.8rem; }
+    .gl-cats img { height: 2.6rem; }
     .gl-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 0.7rem; }
     #goals .gl-ideas button { text-align: left; background: var(--card); border: 0.15rem solid var(--line); border-radius: 0.9rem; padding: 0.9rem 1.1rem; }
     #goals .gl-ideas [aria-pressed="true"] { border-color: #15803d; background: color-mix(in srgb, #22c55e 18%, var(--bg)); }
@@ -282,6 +298,7 @@
     @media (max-aspect-ratio: 1/1) {
       .gl.map { overflow-y: auto; } .gl.map header { position: static; padding: 1rem; } .gl.map h1 { padding: 0; font-size: 1.6rem; } .gl.map header { gap: 0.5rem; } .gl.map .gl-msg { position: static; max-width: none; } .gl.map .gl-msg span { padding: 0; } #goals .gl.map .gl-btn { font-size: 1rem; padding: 0.5rem 0.9rem; }
       .gl-map { flex: none; } .gl-scene { position: relative; height: auto; aspect-ratio: 16 / 9; }
+      .gl-stakes i { display: block !important; }
       .gl-people { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
       .gl-buddies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .gl-page { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .gl-page aside { position: static; } .gl-big { max-height: 9rem; }
@@ -495,6 +512,6 @@
   <div id="photos" hidden></div>
   <div id="goals" hidden></div>
   <div id="bday" hidden></div>
-  <script type="module" src="tv.js?v=61"></script>
+  <script type="module" src="tv.js?v=62"></script>
 </body>
 </html>
